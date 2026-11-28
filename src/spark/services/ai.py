@@ -19,6 +19,12 @@ from spark.platforms import registry
 
 log = logging.getLogger(__name__)
 
+NEW_ANGLE = (
+    "Write a fresh post on the same core idea from a new angle: a different hook and opening, "
+    "a different example or point of view. Keep the brand's voice and any link. Do not repeat "
+    "the original's first sentence."
+)
+
 SYSTEM = """You are Spark, a senior social media strategist and copywriter working for one brand.
 Write copy that sounds like the brand, not like an AI: concrete, specific, no filler,
 no clichés ("unlock", "elevate", "game-changer", "in today's fast-paced world"),

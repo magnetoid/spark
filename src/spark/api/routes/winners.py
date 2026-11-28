@@ -4,6 +4,7 @@ angle written by the AI, or a copy for the channels that missed it). Both make d
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -14,16 +15,10 @@ from spark.db import get_db
 from spark.models import Post, PostStatus, PostTarget, SocialAccount
 from spark.platforms import adapter_for
 from spark.services import activity, winners
-from spark.services.ai import AIUnavailable, ContentAI
+from spark.services.ai import NEW_ANGLE, AIUnavailable, ContentAI
 from spark.services.posts import active_accounts
 
 router = APIRouter(prefix="/brands/{brand_id}", tags=["analytics"])
-
-ANGLE = (
-    "Write a fresh post on the same core idea from a new angle: a different hook and opening, "
-    "a different example or point of view. Keep the brand's voice and any link. Do not repeat "
-    "the original's first sentence."
-)
 
 
 def _ai() -> ContentAI:
@@ -84,6 +79,14 @@ async def share_winner(
     src = t.post
     await db.refresh(src, ["targets"])
     went = {x.account_id for x in src.targets}
+    earlier = await db.execute(
+        select(Post).where(
+            Post.recycled_from_id == src.id,
+            Post.source == "winner_share",
+            Post.is_autosave.is_(False),
+        )
+    )
+    went |= {x.account_id for c in earlier.scalars() for x in c.targets}
     active = {a.id: a for a in await active_accounts(db, ctx.brand)}
     picked = []
     for acc_id in dict.fromkeys(body.account_ids):
@@ -118,7 +121,7 @@ async def new_angle(
     """The AI writes the winning idea from a new angle for the same channel, as a draft."""
     t = await _published_target(db, ctx.brand.id, target_id)
     acc = await db.get(SocialAccount, t.account_id)
-    instruction = ANGLE + (f" Also: {body.instruction}" if body.instruction else "")
+    instruction = NEW_ANGLE + (f" Also: {body.instruction}" if body.instruction else "")
     try:
         text = await _ai().rewrite(ctx.brand, winners.target_text(t), instruction, acc.platform)
     except AIUnavailable as e:

@@ -123,6 +123,8 @@ async def save_post(
     pillar_id: int | None = None,
     evergreen: bool | None = None,
     recycle_every_days: int | None = None,
+    evergreen_until: date | None = None,
+    evergreen_rewrite: bool | None = None,
 ) -> Post:
     """Create or update a post and its targets. Does not schedule; see `place_post`."""
     if post is None:
@@ -167,6 +169,8 @@ async def save_post(
     if evergreen is not None:
         post.evergreen = evergreen
         post.recycle_every_days = (recycle_every_days or 30) if evergreen else None
+        post.evergreen_until = evergreen_until if evergreen else None
+        post.evergreen_rewrite = bool(evergreen_rewrite) if evergreen else False
 
     valid_accounts = {a.id: a for a in await active_accounts(db, brand)}
     valid = set(valid_accounts)

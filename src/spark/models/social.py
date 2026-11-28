@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -117,6 +118,11 @@ class Post(TimestampMixin, Base):
         Boolean, default=False
     )  # comes back every recycle_every_days into an empty slot
     recycle_every_days: Mapped[int | None] = mapped_column(Integer)
+    evergreen_until: Mapped[date | None] = mapped_column(Date)  # stops coming back after this day
+    # when the last comeback was made, so a deleted copy is not made again the next morning
+    evergreen_last_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # each copy is written again from a new angle by the AI, and waits as a draft
+    evergreen_rewrite: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     recycled_from_id: Mapped[int | None] = mapped_column(
         ForeignKey("posts.id", ondelete="SET NULL")
     )

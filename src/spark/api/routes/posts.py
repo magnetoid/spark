@@ -213,6 +213,8 @@ async def _save_and_place(
         pillar_id=body.pillar_id,
         evergreen=body.evergreen,
         recycle_every_days=body.recycle_every_days,
+        evergreen_until=body.evergreen_until,
+        evergreen_rewrite=body.evergreen_rewrite,
     )
     try:
         msg = await svc.place_post(

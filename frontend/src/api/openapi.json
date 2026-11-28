@@ -6887,6 +6887,23 @@
             "title": "Evergreen",
             "type": "boolean"
           },
+          "evergreen_rewrite": {
+            "default": false,
+            "title": "Evergreen Rewrite",
+            "type": "boolean"
+          },
+          "evergreen_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evergreen Until"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -7111,6 +7128,29 @@
               }
             ],
             "title": "Evergreen"
+          },
+          "evergreen_rewrite": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evergreen Rewrite"
+          },
+          "evergreen_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evergreen Until"
           },
           "idea_id": {
             "anyOf": [

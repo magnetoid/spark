@@ -4917,6 +4917,13 @@ export interface components {
              * @default false
              */
             evergreen: boolean;
+            /**
+             * Evergreen Rewrite
+             * @default false
+             */
+            evergreen_rewrite: boolean;
+            /** Evergreen Until */
+            evergreen_until?: string | null;
             /** Id */
             id: number;
             /** Link */
@@ -4978,6 +4985,10 @@ export interface components {
             content: string;
             /** Evergreen */
             evergreen?: boolean | null;
+            /** Evergreen Rewrite */
+            evergreen_rewrite?: boolean | null;
+            /** Evergreen Until */
+            evergreen_until?: string | null;
             /** Idea Id */
             idea_id?: number | null;
             /** Link */

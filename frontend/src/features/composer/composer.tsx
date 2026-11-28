@@ -17,7 +17,7 @@ import { GenerateImageButton } from "@/features/media/panels";
 import { usePillars } from "@/features/planning/api";
 import { StatusBadge } from "@/components/page";
 import { PlatformMark } from "@/lib/platforms";
-import { fromLocalInput } from "@/lib/time";
+import { fromLocalInput, todayKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import {
   aiGenerate, aiHashtags, aiRewrite, CannotPlace, uploadMedia, useAccounts, useCampaigns, useHashtagGroups,
@@ -190,12 +190,28 @@ export function Composer({ initial, existing, onSaved, onCancel, compact, onAuto
           )}
           <div className="space-y-1.5">
             <Label htmlFor="c-evergreen">Evergreen</Label>
-            <div className="flex h-9 items-center gap-3 text-sm">
+            <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
               <Switch id="c-evergreen" checked={draft.evergreen} onCheckedChange={(v) => set({ evergreen: v })} />
               {draft.evergreen ? (
-                <span className="flex items-center gap-1.5">every <Input type="number" min={1} max={365} className="h-7 w-16 text-sm" aria-label="Days between repeats" value={draft.recycleEveryDays} onChange={(e) => set({ recycleEveryDays: Math.min(365, Math.max(1, Number(e.target.value) || 30)) })} /> days, into an empty slot</span>
+                <span className="flex flex-wrap items-center gap-1.5">every <DaysInput value={draft.recycleEveryDays} onChange={(v) => set({ recycleEveryDays: v })} /> days, into an empty slot</span>
               ) : <span className="text-ink-2">Comes back on its own once published</span>}
             </div>
+            {draft.evergreen && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                <span className="flex items-center gap-1.5">
+                  <Label htmlFor="c-evergreen-until" className="font-normal">until</Label>
+                  <Input id="c-evergreen-until" type="date" className="h-7 w-40 text-sm" value={draft.evergreenUntil} onChange={(e) => set({ evergreenUntil: e.target.value })} />
+                  {!draft.evergreenUntil ? <span className="text-ink-2">no end</span>
+                    : draft.evergreenUntil < todayKey(brand.timezone) && <span role="status" className="text-st-failed">This date has passed, so the post will not come back</span>}
+                </span>
+                {ai && (
+                  <label className="flex items-center gap-2">
+                    <Switch checked={draft.evergreenRewrite} onCheckedChange={(v) => set({ evergreenRewrite: v })} aria-label="New angle each time" />
+                    New angle each time <span className="text-ink-2">(AI writes it, it waits as a draft)</span>
+                  </label>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
@@ -364,5 +380,19 @@ export function Composer({ initial, existing, onSaved, onCancel, compact, onAuto
       </aside>
       <MediaPicker brandId={brand.id} open={picker} onOpenChange={setPicker} selectedIds={draft.media.map((m) => m.id)} onPick={(items: MediaOut[]) => s.addMedia(items)} />
     </div>
+  );
+}
+
+/** Days between repeats. The field may be empty while typing; the last valid number is kept. */
+function DaysInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const [text, setText] = useState(String(value));
+  return (
+    <Input type="number" min={1} max={365} className="h-7 w-16 text-sm" aria-label="Days between repeats" value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        const n = Math.round(Number(e.target.value));
+        if (e.target.value !== "" && n >= 1 && n <= 365) onChange(n);
+      }}
+      onBlur={() => setText(String(value))} />
   );
 }

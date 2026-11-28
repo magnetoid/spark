@@ -328,6 +328,8 @@ class PostOut(Out):
     pillar_id: int | None = None
     evergreen: bool = False
     recycle_every_days: int | None = None
+    evergreen_until: date | None = None
+    evergreen_rewrite: bool = False
     recycled_from_id: int | None = None
     agent_run_id: int | None = None
     proposed_for: datetime | None = None
@@ -344,6 +346,8 @@ class PostOut(Out):
             pillar_id=p.pillar_id,
             evergreen=bool(p.evergreen),
             recycle_every_days=p.recycle_every_days,
+            evergreen_until=p.evergreen_until,
+            evergreen_rewrite=bool(p.evergreen_rewrite),
             recycled_from_id=p.recycled_from_id,
             agent_run_id=p.agent_run_id,
             proposed_for=_dt(p.proposed_for),
@@ -505,6 +509,8 @@ class PostWrite(BaseModel):
     pillar_id: int | None = None
     evergreen: bool | None = None
     recycle_every_days: int | None = Field(default=None, ge=1, le=365)
+    evergreen_until: date | None = None  # stops coming back after this day
+    evergreen_rewrite: bool | None = None  # the AI writes each copy from a new angle, as a draft
 
 
 class PlaceIn(BaseModel):

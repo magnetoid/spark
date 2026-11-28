@@ -31,13 +31,15 @@ export interface ComposerDraft {
   pillarId: number | null;
   evergreen: boolean;
   recycleEveryDays: number;
+  evergreenUntil: string; // yyyy-mm-dd, "" for no end
+  evergreenRewrite: boolean;
 }
 
 type Patch = Partial<ComposerDraft> | ((d: ComposerDraft) => Partial<ComposerDraft>);
 
 export const emptyDraft = (over: Partial<ComposerDraft> = {}): ComposerDraft => ({
   postId: null, content: "", link: "", media: [], selected: [], overrides: {}, firstComments: {}, threads: {}, postTypes: {}, options: {},
-  campaignId: null, notes: "", action: "queue", scheduledAt: "", source: "manual", ideaId: null, pillarId: null, evergreen: false, recycleEveryDays: 30, ...over,
+  campaignId: null, notes: "", action: "queue", scheduledAt: "", source: "manual", ideaId: null, pillarId: null, evergreen: false, recycleEveryDays: 30, evergreenUntil: "", evergreenRewrite: false, ...over,
 });
 
 export function draftFromPost(post: PostOut, media: MediaOut[], toLocal: (iso: string | null) => string, asCopy = false): ComposerDraft {
@@ -56,6 +58,7 @@ export function draftFromPost(post: PostOut, media: MediaOut[], toLocal: (iso: s
     campaignId: post.campaign_id, notes: asCopy ? "" : post.notes ?? "", source: asCopy ? "manual" : post.source,
     action: scheduled ? "schedule" : "queue", scheduledAt: scheduled ? toLocal(post.scheduled_at) : "",
     pillarId: post.pillar_id ?? null, evergreen: asCopy ? false : Boolean(post.evergreen), recycleEveryDays: post.recycle_every_days ?? 30,
+    evergreenUntil: asCopy ? "" : post.evergreen_until ?? "", evergreenRewrite: asCopy ? false : Boolean(post.evergreen_rewrite),
   });
 }
 
@@ -135,6 +138,7 @@ export function useComposerState(initial: ComposerDraft, brandId: number, accoun
     content: draft.content, link: draft.link || null, media_ids: draft.media.map((m) => m.id), campaign_id: draft.campaignId,
     notes: draft.notes || null, source: draft.source, action: draft.action, idea_id: draft.ideaId,
     pillar_id: draft.pillarId, evergreen: draft.evergreen, recycle_every_days: draft.evergreen ? draft.recycleEveryDays : null,
+    evergreen_until: draft.evergreen && draft.evergreenUntil ? draft.evergreenUntil : null, evergreen_rewrite: draft.evergreen && draft.evergreenRewrite,
     scheduled_at: draft.action === "schedule" && draft.scheduledAt ? localToIso(draft.scheduledAt) : null,
     targets: draft.selected.map((id) => ({
       account_id: id, override: draft.overrides[id] || null, first_comment: draft.firstComments[id] || null, thread: draft.threads[id] ?? [],

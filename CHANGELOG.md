@@ -4,6 +4,15 @@ Changes that matter to people who run Spark. Dates are when the change reached `
 
 ## Unreleased
 
+### Evergreen posts from a new angle
+- An evergreen post can **end**: after its date it stops coming back.
+- **New angle each time** (when an AI key is set): the AI writes each comeback of an evergreen
+  post again, with a different hook and example. Because nobody has read the new text, it waits
+  as a draft with a suggested time instead of being scheduled. Without an AI key, or when the AI
+  fails, the copy keeps the same text and is scheduled as before.
+- Migration `e85f9012a345` adds `posts.evergreen_until`, `posts.evergreen_rewrite` and
+  `posts.evergreen_last_at`.
+
 ### Winners
 - **Winners** on Analytics: posts from the last 30 days in the top tenth of their own channel's
   engagement rate, at 1.5 times the channel's usual rate or more. A channel is rated from ten
