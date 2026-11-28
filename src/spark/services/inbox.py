@@ -17,7 +17,7 @@ from spark.config import get_settings
 from spark.models import Brand, InboxItem, InboxRule, SavedReply, SocialAccount, User
 from spark.platforms.base import PlatformError
 from spark.platforms.zernio import ZernioAdapter, from_zernio
-from spark.services import activity, events
+from spark.services import activity, events, reply_early
 from spark.services import ai as ai_svc
 from spark.services.publisher import as_utc
 
@@ -56,6 +56,7 @@ async def upsert(
     db: AsyncSession, account: SocialAccount, kind: str, external_id: str, **fields
 ) -> tuple[InboxItem, bool]:
     """Create the item or refresh its text; new incoming items run through the rules. Caller commits."""
+    post_at = fields.pop("post_at", None)
     item = await db.scalar(
         select(InboxItem).where(
             InboxItem.account_id == account.id,
@@ -69,6 +70,9 @@ async def upsert(
                 setattr(item, k, fields[k])
         if fields.get("replied_at") and not item.replied_at:
             item.replied_at, item.status = fields["replied_at"], "resolved"
+        if kind == "comment" and item.post_at is None:
+            item.post_at = post_at or await reply_early.post_time(db, account, item.thread_id)
+        await _answers_parent(db, account, item)
         return item, False
     direction = fields.pop("direction", "incoming")
     item = InboxItem(
@@ -82,15 +86,78 @@ async def upsert(
     )
     if item.replied_at:
         item.status = "resolved"
+    if kind == "comment":
+        item.post_at = post_at or await reply_early.post_time(db, account, item.thread_id)
     db.add(item)
     await db.flush()
+    await _answers_parent(db, account, item)
     if direction == "incoming":
         from spark.services import outbox
 
         outbox.track_inbox(db, item, account)
+        await _ask_for_a_reply(db, item, account)
     if direction == "incoming" and item.status == "open":
         await apply_rules(db, item)
     return item, True
+
+
+async def _answers_parent(db: AsyncSession, account: SocialAccount, item: InboxItem) -> None:
+    """Our own comment under someone's comment is the answer to it, wherever it was written:
+    a reply made in the network's own app counts the same as one sent from Spark."""
+    if item.kind != "comment" or item.direction != "outgoing" or not item.parent_external_id:
+        return
+    parent = await db.scalar(
+        select(InboxItem).where(
+            InboxItem.account_id == account.id,
+            InboxItem.kind == "comment",
+            InboxItem.external_id == item.parent_external_id,
+            InboxItem.direction == "incoming",
+        )
+    )
+    if parent is None or parent.replied_at is not None:
+        return
+    parent.replied_at = item.received_at or datetime.now(UTC)
+    if parent.status == "open":
+        parent.status = "resolved"
+
+
+async def _ask_for_a_reply(db: AsyncSession, item: InboxItem, account: SocialAccount) -> None:
+    """The first comment from someone else on a post that went out in the last 24 hours asks for
+    a reply, once per post."""
+    if item.kind != "comment" or item.post_at is None or not item.thread_id:
+        return
+    posted = as_utc(item.post_at)
+    if datetime.now(UTC) - posted > reply_early.FRESH:
+        return
+    earlier = await db.scalar(
+        select(func.count(InboxItem.id)).where(
+            InboxItem.account_id == account.id,
+            InboxItem.kind == "comment",
+            InboxItem.thread_id == item.thread_id,
+            InboxItem.direction == "incoming",
+            InboxItem.id != item.id,
+        )
+    )
+    if earlier:
+        return
+    from spark.services import outbox
+
+    received = as_utc(item.received_at) if item.received_at else datetime.now(UTC)
+    post = item.post or {}
+    outbox.emit(
+        db,
+        item.brand_id,
+        "inbox.reply_now",
+        {
+            **outbox.inbox_data(item, account),
+            "post": {
+                "content": (post.get("content") or "")[:280],
+                "permalink": post.get("permalink"),
+                "published_at": outbox._iso(posted),
+                "minutes_old": max(0, int((received - posted).total_seconds() // 60)),
+            },
+        },
+    )
 
 
 def _author(
@@ -235,6 +302,7 @@ async def sync_brand(
                     text=c.get("message") or c.get("text") or "",
                     permalink=c.get("url") or row.get("permalink"),
                     received_at=_dt(c.get("createdTime")) or datetime.now(UTC),
+                    post_at=_dt(row.get("createdTime")),
                     post={
                         "id": row.get("id"),
                         "content": row.get("content"),
@@ -670,6 +738,7 @@ async def counts(db: AsyncSession, brand_id: int) -> dict:
         )
     ).all()
     out["by_kind"] = {k: n for k, n in rows}
+    out["fresh"] = await reply_early.fresh_count(db, brand_id)
     return out
 
 

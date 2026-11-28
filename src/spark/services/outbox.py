@@ -38,6 +38,7 @@ EVENTS = {
     "inbox.message": "A new direct message arrived",
     "inbox.review": "A new review arrived",
     "inbox.mention": "The brand was mentioned",
+    "inbox.reply_now": "The first comment arrived on a post from the last 24 hours",
     "channel.reconnect_needed": "A channel stopped working and needs reconnecting",
     "channel.expiring": "A channel's access runs out soon (7, 3 and 1 days before)",
     "channel.recovered": "A channel works again",
@@ -49,6 +50,7 @@ CHAT_SWITCH = {  # event → the switch in the Chat notifications connector; oth
     "post.failed": "chat_on_failed",
     "post.published": "chat_on_published",
     "inbox.review": "chat_on_review",
+    "inbox.reply_now": "chat_on_reply_now",
     "channel.reconnect_needed": "chat_on_channel",
     "channel.expiring": "chat_on_channel",
     "channel.recovered": "chat_on_channel",
@@ -141,6 +143,15 @@ def _quote(text: str, limit: int = 140) -> str:
     return f"“{text[:limit]}{'…' if len(text) > limit else ''}”" if text else "(no text)"
 
 
+def _ago(minutes: int) -> str:
+    if minutes < 1:
+        return "a moment ago"
+    if minutes < 60:
+        return f"{minutes} minute{'s' if minutes != 1 else ''} ago"
+    hours = minutes // 60
+    return f"{hours} hour{'s' if hours != 1 else ''} ago"
+
+
 def describe(event: str, data: dict, brand_name: str) -> tuple[str, str, str] | None:
     """The chat message for an event: (text, link, link label). None when chat has nothing to say."""
     head = f"[{brand_name}] " if brand_name else ""
@@ -176,6 +187,15 @@ def describe(event: str, data: dict, brand_name: str) -> tuple[str, str, str] | 
         if said is None:
             return None
         return (f"{head}{said[0]}", said[1], said[2])
+    if event == "inbox.reply_now":
+        age = _ago((data.get("post") or {}).get("minutes_old") or 0)
+        return (
+            f"{head}The first comment is in on the post from {age} on {item.get('handle')} "
+            f"({item.get('platform')}). {item.get('author') or 'Someone'}: "
+            f"{_quote(item.get('text'), 300)}\nAnswer while the post is fresh.",
+            f"{_base()}/inbox?fresh=1",
+            "Reply in Spark",
+        )
     if event == "inbox.review":
         stars = f"{item['rating']}/5 " if item.get("rating") is not None else ""
         return (

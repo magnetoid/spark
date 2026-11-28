@@ -280,6 +280,9 @@ CONNECTORS: tuple[Connector, ...] = (
             Field("chat_on_review", "New reviews", "bool"),
             Field("chat_on_published", "Published posts", "bool"),
             Field("chat_on_channel", "Channels that need reconnecting or are running out", "bool"),
+            Field(
+                "chat_on_reply_now", "The first comment on a post from the last 24 hours", "bool"
+            ),
         ),
         tags=("Notifications",),
     ),

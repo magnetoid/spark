@@ -42,6 +42,8 @@ class InboxItem(TimestampMixin, Base):
     attachments: Mapped[list] = mapped_column(JSON, default=list)
     raw: Mapped[dict] = mapped_column(JSON, default=dict)
     received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    # Comments: when the post they sit under went out (None = not known)
+    post_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     status: Mapped[str] = mapped_column(String(16), default="open", index=True)
     assignee_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

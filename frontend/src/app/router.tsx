@@ -36,8 +36,8 @@ interface RouterContext {
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: () => <Outlet />,
-  validateSearch: (s: Record<string, unknown>): { brand?: string; view?: string; account?: string; cal?: string; month?: string; campaign?: string; tab?: string; at?: string; connector?: string; notice?: string; kind?: string } =>
-    Object.fromEntries(Object.entries(s).filter(([k, v]) => ["brand", "view", "account", "cal", "month", "campaign", "tab", "at", "connector", "notice", "kind"].includes(k) && typeof v === "string" && v)) as { brand?: string },
+  validateSearch: (s: Record<string, unknown>): { brand?: string; view?: string; account?: string; cal?: string; month?: string; campaign?: string; tab?: string; at?: string; connector?: string; notice?: string; kind?: string; fresh?: string } =>
+    Object.fromEntries(Object.entries(s).filter(([k, v]) => ["brand", "view", "account", "cal", "month", "campaign", "tab", "at", "connector", "notice", "kind", "fresh"].includes(k) && typeof v === "string" && v)) as { brand?: string },
 });
 
 const loginRoute = createRoute({

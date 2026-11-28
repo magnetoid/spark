@@ -448,6 +448,7 @@ class NeedsYou(BaseModel):
     drafts: int
     plan_ready: int = 0  # drafts the agent proposed, waiting in the plan tray
     replies: int = 0  # open inbox items
+    reply_now: int = 0  # of those, comments on posts from the last 24 hours
     channels: int = 0  # channels that need reconnecting or whose access runs out within 7 days
     goals: int = 0  # channels short of their weekly goal, counted from Thursday
 
@@ -1273,6 +1274,8 @@ class InboxItemOut(BaseModel):
     post: dict[str, Any]
     attachments: list[Any]
     received_at: datetime | None
+    post_at: datetime | None = None  # comments: when the post they sit under went out
+    fresh: bool = False  # an open comment on a post from the last 24 hours
     sentiment: str | None
     intent: str | None
     suggestions: list[str]
@@ -1289,6 +1292,24 @@ class InboxCounts(BaseModel):
     negative: int
     resolved: int
     by_kind: dict[str, int]
+    fresh: int = 0  # open comments on posts from the last 24 hours
+
+
+class ReplyScoreOut(BaseModel):
+    """Of the comments that came in during a post's first `fresh_hours`, the share answered
+    within `fast_hours`, over the last `days`. No score below `min_comments`."""
+
+    days: int
+    fresh_hours: int
+    fast_hours: int
+    min_comments: int
+    comments: int
+    answered: int
+    within_2h: int
+    median_minutes: int | None
+    unknown: int  # comments left out because the time of their post is not known
+    score: int | None
+    status: Literal["ready", "learning"]
 
 
 class InboxPage(BaseModel):

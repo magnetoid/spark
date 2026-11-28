@@ -110,6 +110,7 @@ never retried and does not count toward switching the webhook off.
 | `inbox.message` | A new direct message arrived |
 | `inbox.review` | A new review arrived |
 | `inbox.mention` | The brand was mentioned |
+| `inbox.reply_now` | The first comment arrived on a post from the last 24 hours |
 | `channel.reconnect_needed` | A channel stopped working and needs reconnecting |
 | `channel.expiring` | A channel's access runs out soon (7, 3 and 1 days before) |
 | `channel.recovered` | A channel works again |
@@ -155,6 +156,25 @@ target's `url` can be `null`.
 ```
 
 `rating` is set for reviews (1 to 5). `permalink` can be `null`.
+
+`inbox.reply_now` is sent once per post, with the first comment from someone else while the
+post is under 24 hours old (the same comment also arrives as `inbox.comment`). Next to `item`
+it carries the post:
+
+```json
+{
+  "item": {"id": 55, "kind": "comment", "…": "as above"},
+  "post": {
+    "content": "First 280 characters of the post",
+    "permalink": "https://www.instagram.com/p/…",
+    "published_at": "2026-11-13T09:20:00Z",
+    "minutes_old": 38
+  }
+}
+```
+
+`minutes_old` is the post's age when the comment came in. Spark knows when a post went out for
+posts it published itself and for posts the inbox sync has seen; for others the event is not sent.
 
 ### Channel events
 

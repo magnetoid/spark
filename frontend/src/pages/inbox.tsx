@@ -1,9 +1,10 @@
 /**
  * Inbox: everything people say to the brand (comments, messages, reviews, mentions), kept in
  * Spark, labelled by AI, answered from one place. Three columns: filters, the list, the thread.
+ * Comments on posts from the last 24 hours come first: a reply does the most while a post is new.
  */
-import { useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { Fragment, useState, type FormEvent } from "react";
+import { Link, useSearch } from "@tanstack/react-router";
 import { ArchiveRestore, Check, ExternalLink, Heart, Inbox, Loader2, MessageSquareText, RefreshCw, Send, Sparkles, Star } from "lucide-react";
 import { useBrand, usePerms, useSession } from "@/app/session";
 import { EmptyState, PageHeader } from "@/components/page";
@@ -14,8 +15,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useMembers } from "@/features/collab/api";
 import {
-  INTENT_LABEL, KIND_LABEL, useAssignItem, useDiscardDraft, useInboxItem, useInboxItems, useLikeItem, useReplyItem, useSavedReplies, useSetItemStatus, useSuggestReplies,
-  useSyncInbox, type InboxFilters, type InboxItem,
+  INTENT_LABEL, KIND_LABEL, useAssignItem, useDiscardDraft, useInboxItem, useInboxItems, useLikeItem, useReplyItem, useReplyScore, useSavedReplies, useSetItemStatus, useSuggestReplies,
+  useSyncInbox, type InboxFilters, type InboxItem, type ReplyScore,
 } from "@/features/inbox/api";
 import { PlatformMark } from "@/lib/platforms";
 import { fmtDateTime } from "@/lib/time";
@@ -23,20 +24,39 @@ import { cn } from "@/lib/utils";
 
 const SENTIMENT: Record<string, string> = { positive: "bg-st-published", neutral: "bg-ink-2/50", negative: "bg-st-failed" };
 
+/** "posted 40 min ago", against the moment the list was loaded (so rendering stays pure). */
+function postedAgo(iso: string, now: number): string {
+  const minutes = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
+  if (minutes < 2) return "posted just now";
+  if (minutes < 60) return `posted ${minutes} min ago`;
+  return `posted ${Math.floor(minutes / 60)} h ago`;
+}
+
+function fmtMinutes(m: number): string {
+  if (m < 60) return `${m} min`;
+  if (m < 1440) return `${Math.round(m / 6) / 10} h`;
+  const days = Math.round(m / 1440);
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
+
 export function InboxPage() {
   const brand = useBrand();
   const { canEdit } = usePerms();
   const { data: session } = useSession();
-  const [filters, setFilters] = useState<InboxFilters>({ status: "open" });
+  const search = useSearch({ strict: false }) as { fresh?: string };
+  const [filters, setFilters] = useState<InboxFilters>({ status: "open", fresh: search.fresh ? true : undefined });
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<number | null>(null);
-  const { data, isPending } = useInboxItems(brand.id, { ...filters, q: q.trim() || undefined });
+  const { data, isPending, dataUpdatedAt } = useInboxItems(brand.id, { ...filters, q: q.trim() || undefined });
+  const { data: score } = useReplyScore(brand.id);
   const sync = useSyncInbox(brand.id);
   const set = (patch: InboxFilters) => setFilters((f) => ({ ...f, ...patch }));
   const counts = data?.counts;
   const items = data?.items ?? [];
   const activeId = openId != null && items.some((i) => i.id === openId) ? openId : null;
   const isOwner = session?.user?.role === "owner";
+  // The open list comes with comments on new posts first; say where that group ends
+  const grouped = filters.status === "open" && !filters.fresh && items.some((i) => i.fresh) && items.some((i) => !i.fresh);
 
   return (
     <>
@@ -54,10 +74,11 @@ export function InboxPage() {
           <aside className="space-y-4 text-sm">
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search the inbox" className="h-8" />
             <nav aria-label="Inbox filters" className="space-y-0.5">
-              <FilterRow label="Everything" count={counts?.open} active={!filters.kind && !filters.has_draft && !filters.sentiment && filters.assignee !== "me"} onClick={() => set({ kind: undefined, has_draft: undefined, sentiment: undefined, assignee: undefined })} />
+              <FilterRow label="Everything" count={counts?.open} active={!filters.kind && !filters.has_draft && !filters.sentiment && !filters.fresh && filters.assignee !== "me"} onClick={() => set({ kind: undefined, has_draft: undefined, sentiment: undefined, assignee: undefined, fresh: undefined })} />
               {Object.entries(KIND_LABEL).map(([k, label]) => <FilterRow key={k} label={label} count={counts?.by_kind[k]} active={filters.kind === k} onClick={() => set({ kind: filters.kind === k ? undefined : k })} />)}
             </nav>
             <nav aria-label="Triage" className="space-y-0.5 border-t border-line pt-3">
+              <FilterRow label="On new posts" title="Comments on posts from the last 24 hours" count={counts?.fresh} tone="text-brand" active={Boolean(filters.fresh)} onClick={() => set({ fresh: filters.fresh ? undefined : true })} />
               <FilterRow label="Assigned to me" active={filters.assignee === "me"} onClick={() => set({ assignee: filters.assignee === "me" ? undefined : "me" })} />
               <FilterRow label="Negative" count={counts?.negative} tone="text-st-failed" active={filters.sentiment === "negative"} onClick={() => set({ sentiment: filters.sentiment === "negative" ? undefined : "negative" })} />
               <FilterRow label="Replies to approve" count={counts?.drafts} tone="text-st-pending" active={Boolean(filters.has_draft)} onClick={() => set({ has_draft: filters.has_draft ? undefined : true })} />
@@ -67,6 +88,7 @@ export function InboxPage() {
                 {data.accounts.map((a) => <button key={a.id} type="button" onClick={() => set({ account: filters.account === a.id ? undefined : a.id })} className={cn("nav-item w-full", filters.account === a.id && "bg-brand-soft")}><PlatformMark platform={a.platform} size={14} /><span className="truncate">{a.handle}</span></button>)}
               </nav>
             )}
+            {score && <ReplyScoreCard score={score} />}
           </aside>
 
           <section aria-label="Conversations" className="min-w-0">
@@ -76,7 +98,13 @@ export function InboxPage() {
               </div>
             ) : (
               <ul className="divide-y divide-line rounded-card border border-line bg-surface">
-                {items.map((it) => <Row key={it.id} it={it} active={activeId === it.id} onOpen={() => setOpenId(it.id)} tz={brand.timezone} />)}
+                {items.map((it, i) => (
+                  <Fragment key={it.id}>
+                    {grouped && i === 0 && <GroupHead title="On posts from the last 24 hours" note="A reply does the most while a post is new." />}
+                    {grouped && i > 0 && !it.fresh && items[i - 1].fresh && <GroupHead title="Everything else" />}
+                    <Row it={it} active={activeId === it.id} onOpen={() => setOpenId(it.id)} tz={brand.timezone} now={dataUpdatedAt} />
+                  </Fragment>
+                ))}
               </ul>
             )}
           </section>
@@ -92,9 +120,37 @@ export function InboxPage() {
   );
 }
 
-function FilterRow({ label, count, active, onClick, tone }: { label: string; count?: number; active: boolean; onClick: () => void; tone?: string }) {
+function GroupHead({ title, note }: { title: string; note?: string }) {
   return (
-    <button type="button" onClick={onClick} className={cn("nav-item w-full", active && "bg-brand-soft font-medium")}>
+    <li className="flex flex-wrap items-baseline gap-x-2 bg-paper px-3 py-1.5 text-xs first:rounded-t-card">
+      <span className="font-medium">{title}</span>
+      {note && <span className="text-ink-2">{note}</span>}
+    </li>
+  );
+}
+
+/** Of the comments that came in during a post's first day, how many got an answer within two hours. */
+function ReplyScoreCard({ score }: { score: ReplyScore }) {
+  return (
+    <section aria-labelledby="reply-score-h" className="space-y-1.5 border-t border-line pt-3">
+      <h2 id="reply-score-h" className="text-xs font-medium text-ink-2">Reply score</h2>
+      {score.score == null ? (
+        <p className="text-xs text-ink-2">Shows after {score.min_comments} comments that came in during a post's first {score.fresh_hours} hours. {score.comments === 0 ? "None" : score.comments} so far in the last {score.days} days.</p>
+      ) : (
+        <>
+          <p className="text-2xl font-semibold tnum">{score.score}<span className="ml-0.5 text-sm font-normal text-ink-2">%</span></p>
+          <p className="text-xs text-ink-2">{score.within_2h} of {score.comments} comments from a post's first {score.fresh_hours} hours were answered within {score.fast_hours} hours. Last {score.days} days.</p>
+          {score.median_minutes != null && <p className="text-xs text-ink-2">Half of the replies came within {fmtMinutes(score.median_minutes)}.</p>}
+        </>
+      )}
+      {score.unknown > 0 && <p className="text-xs text-ink-2">{score.unknown} {score.unknown === 1 ? "comment is" : "comments are"} left out: Spark does not know when {score.unknown === 1 ? "its post" : "their posts"} went out.</p>}
+    </section>
+  );
+}
+
+function FilterRow({ label, count, active, onClick, tone, title }: { label: string; count?: number; active: boolean; onClick: () => void; tone?: string; title?: string }) {
+  return (
+    <button type="button" onClick={onClick} title={title} aria-pressed={active} className={cn("nav-item w-full", active && "bg-brand-soft font-medium")}>
       <span className="flex-1 truncate">{label}</span>
       {typeof count === "number" && count > 0 && <span className={cn("text-xs tnum", tone ?? "text-ink-2")}>{count}</span>}
     </button>
@@ -111,7 +167,7 @@ function Stars({ n }: { n: number }) {
   return <span className="inline-flex items-center gap-0.5" aria-label={`${n} stars`}>{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={cn("size-3", i < n ? "fill-st-pending text-st-pending" : "text-line")} />)}</span>;
 }
 
-function Row({ it, active, onOpen, tz }: { it: InboxItem; active: boolean; onOpen: () => void; tz: string }) {
+function Row({ it, active, onOpen, tz, now }: { it: InboxItem; active: boolean; onOpen: () => void; tz: string; now: number }) {
   return (
     <li>
       <button type="button" onClick={onOpen} className={cn("flex w-full items-start gap-3 px-3 py-2.5 text-left text-sm hover:bg-hover", active && "bg-brand-soft")}>
@@ -127,6 +183,7 @@ function Row({ it, active, onOpen, tz }: { it: InboxItem; active: boolean; onOpe
           <span className="mt-0.5 line-clamp-2 text-ink-2">{it.text || "(no text)"}</span>
           <span className="mt-1 flex flex-wrap items-center gap-1 text-[10px]">
             <span className="rounded-full border border-line px-1.5 text-ink-2">{KIND_LABEL[it.kind]?.replace(/s$/, "") ?? it.kind}</span>
+            {it.fresh && it.post_at && <span className="rounded-full border border-brand/40 px-1.5 text-brand">{postedAgo(it.post_at, now)}</span>}
             {it.intent && it.intent !== "other" && <span className={cn("rounded-full border px-1.5", it.intent === "complaint" ? "border-st-failed/40 text-st-failed" : it.intent === "lead" ? "border-st-published/40 text-st-published" : "border-line text-ink-2")}>{INTENT_LABEL[it.intent]}</span>}
             {it.draft_reply && <span className="rounded-full border border-st-pending/40 px-1.5 text-st-pending">reply ready</span>}
             {it.assignee && <span className="text-ink-2">→ {it.assignee.name}</span>}

@@ -4501,6 +4501,11 @@
             "title": "Drafts",
             "type": "integer"
           },
+          "fresh": {
+            "default": 0,
+            "title": "Fresh",
+            "type": "integer"
+          },
           "negative": {
             "title": "Negative",
             "type": "integer"
@@ -4578,6 +4583,11 @@
             "title": "External Id",
             "type": "string"
           },
+          "fresh": {
+            "default": false,
+            "title": "Fresh",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -4623,6 +4633,18 @@
             "additionalProperties": true,
             "title": "Post",
             "type": "object"
+          },
+          "post_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post At"
           },
           "rating": {
             "anyOf": [
@@ -6118,6 +6140,11 @@
             "default": 0,
             "title": "Replies",
             "type": "integer"
+          },
+          "reply_now": {
+            "default": 0,
+            "title": "Reply Now",
+            "type": "integer"
           }
         },
         "required": [
@@ -7493,6 +7520,88 @@
           "recovery_codes"
         ],
         "title": "RecoveryCodes",
+        "type": "object"
+      },
+      "ReplyScoreOut": {
+        "description": "Of the comments that came in during a post's first `fresh_hours`, the share answered\nwithin `fast_hours`, over the last `days`. No score below `min_comments`.",
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "comments": {
+            "title": "Comments",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "fast_hours": {
+            "title": "Fast Hours",
+            "type": "integer"
+          },
+          "fresh_hours": {
+            "title": "Fresh Hours",
+            "type": "integer"
+          },
+          "median_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Minutes"
+          },
+          "min_comments": {
+            "title": "Min Comments",
+            "type": "integer"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "learning"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unknown": {
+            "title": "Unknown",
+            "type": "integer"
+          },
+          "within_2h": {
+            "title": "Within 2H",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days",
+          "fresh_hours",
+          "fast_hours",
+          "min_comments",
+          "comments",
+          "answered",
+          "within_2h",
+          "median_minutes",
+          "unknown",
+          "score",
+          "status"
+        ],
+        "title": "ReplyScoreOut",
         "type": "object"
       },
       "ReportIn": {
@@ -14675,6 +14784,22 @@
           },
           {
             "in": "query",
+            "name": "fresh",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fresh"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "required": false,
             "schema": {
@@ -15108,6 +15233,49 @@
           }
         },
         "summary": "Suggest Replies",
+        "tags": [
+          "inbox"
+        ]
+      }
+    },
+    "/brands/{brand_id}/inbox/reply-score": {
+      "get": {
+        "description": "How quickly comments from a post's first day get an answer.",
+        "operationId": "reply_score_brands__brand_id__inbox_reply_score_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brand_id",
+            "required": true,
+            "schema": {
+              "title": "Brand Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplyScoreOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reply Score",
         "tags": [
           "inbox"
         ]

@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spark.models import Brand, Post, PostStatus, SocialAccount
-from spark.services import analytics, channel_health, scheduler
+from spark.services import analytics, channel_health, reply_early, scheduler
 from spark.services import inbox as inbox_svc
 from spark.services.publisher import as_utc
 
@@ -107,6 +107,7 @@ async def today(db: AsyncSession, brand: Brand, now: datetime | None = None) -> 
         )
         or 0,
         "replies": await inbox_svc.open_count(db, brand.id),
+        "reply_now": await reply_early.fresh_count(db, brand.id, now),
         "channels": sum(
             1
             for a in (

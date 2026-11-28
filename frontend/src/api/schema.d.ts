@@ -1104,6 +1104,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand_id}/inbox/reply-score": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reply Score
+         * @description How quickly comments from a post's first day get an answer.
+         */
+        get: operations["reply_score_brands__brand_id__inbox_reply_score_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand_id}/inbox/rules": {
         parameters: {
             query?: never;
@@ -4113,6 +4133,11 @@ export interface components {
             };
             /** Drafts */
             drafts: number;
+            /**
+             * Fresh
+             * @default 0
+             */
+            fresh: number;
             /** Negative */
             negative: number;
             /** Open */
@@ -4137,6 +4162,11 @@ export interface components {
             } | null;
             /** External Id */
             external_id: string;
+            /**
+             * Fresh
+             * @default false
+             */
+            fresh: boolean;
             /** Id */
             id: number;
             /** Intent */
@@ -4151,6 +4181,8 @@ export interface components {
             post: {
                 [key: string]: unknown;
             };
+            /** Post At */
+            post_at?: string | null;
             /** Rating */
             rating: number | null;
             /** Received At */
@@ -4635,6 +4667,11 @@ export interface components {
              * @default 0
              */
             replies: number;
+            /**
+             * Reply Now
+             * @default 0
+             */
+            reply_now: number;
         };
         /** NextPeriod */
         NextPeriod: {
@@ -5099,6 +5136,38 @@ export interface components {
         RecoveryCodes: {
             /** Recovery Codes */
             recovery_codes: string[];
+        };
+        /**
+         * ReplyScoreOut
+         * @description Of the comments that came in during a post's first `fresh_hours`, the share answered
+         *     within `fast_hours`, over the last `days`. No score below `min_comments`.
+         */
+        ReplyScoreOut: {
+            /** Answered */
+            answered: number;
+            /** Comments */
+            comments: number;
+            /** Days */
+            days: number;
+            /** Fast Hours */
+            fast_hours: number;
+            /** Fresh Hours */
+            fresh_hours: number;
+            /** Median Minutes */
+            median_minutes: number | null;
+            /** Min Comments */
+            min_comments: number;
+            /** Score */
+            score: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "learning";
+            /** Unknown */
+            unknown: number;
+            /** Within 2H */
+            within_2h: number;
         };
         /** ReportIn */
         ReportIn: {
@@ -8696,6 +8765,7 @@ export interface operations {
                 intent?: string | null;
                 q?: string | null;
                 has_draft?: boolean | null;
+                fresh?: boolean | null;
                 limit?: number;
                 offset?: number;
             };
@@ -8952,6 +9022,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_score_brands__brand_id__inbox_reply_score_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReplyScoreOut"];
                 };
             };
             /** @description Validation Error */

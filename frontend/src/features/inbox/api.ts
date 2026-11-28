@@ -8,9 +8,10 @@ type S = components["schemas"];
 export type InboxItem = S["InboxItemOut"];
 export type InboxPage = S["InboxPage"];
 export type InboxCounts = S["InboxCounts"];
+export type ReplyScore = S["ReplyScoreOut"];
 export type SavedReply = S["SavedReplyOut"];
 export type InboxRule = S["InboxRuleOut"];
-export type InboxFilters = { status?: string; kind?: string; account?: number; assignee?: string; sentiment?: string; intent?: string; q?: string; has_draft?: boolean };
+export type InboxFilters = { status?: string; kind?: string; account?: number; assignee?: string; sentiment?: string; intent?: string; q?: string; has_draft?: boolean; fresh?: boolean };
 
 const bp = (brand_id: number) => ({ params: { path: { brand_id } } });
 const ip = (brand_id: number, item_id: number) => ({ params: { path: { brand_id, item_id } } });
@@ -18,8 +19,13 @@ const KEYS = (b: number) => [["inbox", b], ["inbox-item", b], ["today", b], ["ac
 
 export const useInboxItems = (b: number, f: InboxFilters) => useQuery({
   queryKey: ["inbox", b, f],
-  queryFn: async () => unwrap(await api.GET("/brands/{brand_id}/inbox", { params: { path: { brand_id: b }, query: { ...f, has_draft: f.has_draft || undefined } } })),
+  queryFn: async () => unwrap(await api.GET("/brands/{brand_id}/inbox", { params: { path: { brand_id: b }, query: { ...f, has_draft: f.has_draft || undefined, fresh: f.fresh || undefined } } })),
   refetchInterval: 120_000,
+});
+/** How quickly comments from a post's first day get an answer. Shares the list's key, so a reply refreshes it. */
+export const useReplyScore = (b: number) => useQuery({
+  queryKey: ["inbox", b, "reply-score"],
+  queryFn: async () => unwrap(await api.GET("/brands/{brand_id}/inbox/reply-score", bp(b))),
 });
 export const useInboxItem = (b: number, id: number | null) => useQuery({
   queryKey: ["inbox-item", b, id], enabled: id != null,

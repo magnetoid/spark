@@ -123,3 +123,4 @@ Any one destination is enough. All of these are **Connectors** settings.
 | `SPARK_CHAT_ON_REVIEW` | `true` | … when a new review arrives. |
 | `SPARK_CHAT_ON_PUBLISHED` | `false` | … when a post goes out. |
 | `SPARK_CHAT_ON_CHANNEL` | `true` | … when a channel needs reconnecting, is about to lose access, or works again. |
+| `SPARK_CHAT_ON_REPLY_NOW` | `true` | … when the first comment arrives on a post from the last 24 hours, once per post. |

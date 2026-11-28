@@ -4,6 +4,24 @@ Changes that matter to people who run Spark. Dates are when the change reached `
 
 ## Unreleased
 
+### Reply early
+- **Inbox**: comments on posts that went out in the last 24 hours come first in the open list,
+  marked with how long ago the post went out, and "On new posts" shows only those. Today counts
+  them on their own line.
+- **Reply score** in the Inbox: of the comments that came in during a post's first 24 hours, the
+  share answered within two hours, over the last 30 days, with the time half of the replies came
+  within. Spam, archived comments and comments whose post time Spark does not know are left
+  out, and there is no score below five comments.
+- **A reply made on the network itself now counts.** When the brand's own answer to a comment
+  comes in by webhook or sync, the comment is marked answered and leaves the open list. Before,
+  it stayed open in Spark until someone resolved it by hand.
+- **Reminder**: the first comment on a post under 24 hours old sends `inbox.reply_now` to
+  webhooks and to chat, once per post. The chat message is on by default; switch it off in
+  Settings → Connectors → Chat notifications ("The first comment on a post from the last 24
+  hours") or with `SPARK_CHAT_ON_REPLY_NOW=false`.
+- Upgrading adds one column (`inbox_items.post_at`). Comments already in the inbox get their
+  post's time on the next inbox sync.
+
 ### Fixes from a review of the newest features
 - **Client connect links**: a visit now saves only the network it connected (before, every
   channel in the brand's Zernio profile could be saved, and channels the team had switched off

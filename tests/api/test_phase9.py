@@ -322,7 +322,12 @@ async def test_sync_upserts_without_duplicates(api, db, brand, zacc):
     assert r.json()["new"] == 0
     out = (await api.get(f"{API}/brands/{brand.id}/inbox", params={"status": "all"})).json()
     kinds = sorted(i["kind"] for i in out["items"])
-    assert kinds == ["comment", "comment", "message", "review"] and out["counts"]["open"] == 3
+    # the comment the brand already answered on the network no longer waits; the other two do
+    assert kinds == ["comment", "comment", "message", "review"] and out["counts"]["open"] == 2
+    answered = next(i for i in out["items"] if i["external_id"] == "c9")
+    assert answered["status"] == "resolved" and answered["replied_at"].startswith(
+        "2026-11-06T11:05"
+    )
     reply = next(i for i in out["items"] if i["direction"] == "outgoing")
     assert reply["parent_external_id"] == "c9"
 

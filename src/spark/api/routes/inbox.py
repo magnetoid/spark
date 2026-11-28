@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query, Response
-from sqlalchemy import or_, select
+from sqlalchemy import case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spark.api import deps
@@ -25,6 +25,7 @@ from spark.api.schemas import (
     InboxThreadOut,
     ItemLikeIn,
     ItemReplyIn,
+    ReplyScoreOut,
     SavedReplyIn,
     SavedReplyOut,
     SavedReplyUpdate,
@@ -34,7 +35,7 @@ from spark.db import get_db
 from spark.models import InboxItem, InboxRule, SavedReply, SocialAccount, User
 from spark.platforms.base import PlatformError
 from spark.platforms.zernio import ZernioAdapter
-from spark.services import access, activity, events
+from spark.services import access, activity, events, reply_early
 from spark.services import ai as ai_svc
 from spark.services import inbox as svc
 from spark.services.publisher import as_utc
@@ -53,7 +54,10 @@ def _acc(a: SocialAccount) -> InboxAccount:
 
 
 def _out(
-    it: InboxItem, accounts: dict[int, SocialAccount], rules: dict[int, InboxRule]
+    it: InboxItem,
+    accounts: dict[int, SocialAccount],
+    rules: dict[int, InboxRule],
+    now: datetime | None = None,
 ) -> InboxItemOut:
     a = accounts.get(it.account_id)
     rule = rules.get(it.draft_rule_id) if it.draft_rule_id else None
@@ -75,6 +79,8 @@ def _out(
         post=it.post or {},
         attachments=it.attachments or [],
         received_at=as_utc(it.received_at),
+        post_at=as_utc(it.post_at) if it.post_at else None,
+        fresh=reply_early.is_fresh(it, now or datetime.now(UTC)),
         sentiment=it.sentiment,
         intent=it.intent,
         suggestions=list(it.suggestions or []),
@@ -124,9 +130,11 @@ async def list_items(
     intent: str | None = None,
     q: str | None = None,
     has_draft: bool | None = None,
+    fresh: bool | None = None,
     limit: int = Query(100, ge=1, le=500),
     offset: int = 0,
 ):
+    now = datetime.now(UTC)
     stmt = select(InboxItem).where(InboxItem.brand_id == ctx.brand.id)
     if status != "all":
         stmt = stmt.where(InboxItem.status == status, InboxItem.direction == "incoming")
@@ -146,6 +154,13 @@ async def list_items(
         stmt = stmt.where(InboxItem.intent == intent)
     if has_draft:
         stmt = stmt.where(InboxItem.draft_reply.is_not(None))
+    if fresh:
+        stmt = stmt.where(reply_early.on_fresh_post(now))
+    # What waits for an answer: comments on posts from the last 24 hours come first, since a
+    # reply does the most while the post is young. The other views stay in time order.
+    order = [InboxItem.received_at.desc(), InboxItem.id.desc()]
+    if status == "open":
+        order.insert(0, case((reply_early.on_fresh_post(now), 0), else_=1))
     if q:
         needle = f"%{q.strip()}%"
         stmt = stmt.where(
@@ -155,25 +170,23 @@ async def list_items(
                 InboxItem.author_handle.ilike(needle),
             )
         )
-    rows = (
-        (
-            await db.execute(
-                stmt.order_by(InboxItem.received_at.desc(), InboxItem.id.desc())
-                .limit(limit)
-                .offset(offset)
-            )
-        )
-        .scalars()
-        .all()
-    )
+    rows = (await db.execute(stmt.order_by(*order).limit(limit).offset(offset))).scalars().all()
     accounts, rules = await _ctx_maps(db, ctx.brand.id)
     zernio = [a for a in accounts.values() if a.provider == "zernio"]
     return InboxPage(
-        items=[_out(it, accounts, rules) for it in rows],
+        items=[_out(it, accounts, rules, now) for it in rows],
         counts=InboxCounts(**await svc.counts(db, ctx.brand.id)),
         accounts=[_acc(a) for a in zernio],
         ready=bool(zernio) and ZernioAdapter().is_configured(),
     )
+
+
+@router.get("/reply-score", response_model=ReplyScoreOut)
+async def reply_score(
+    db: AsyncSession = Depends(get_db), ctx: deps.BrandCtx = Depends(deps.brand_ctx)
+):
+    """How quickly comments from a post's first day get an answer."""
+    return await reply_early.score(db, ctx.brand)
 
 
 @router.get("/items/{item_id}", response_model=InboxThreadOut)

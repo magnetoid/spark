@@ -64,8 +64,9 @@ weekly digests. The default `console` backend only writes emails to the log. Pic
 
 Post alerts to Slack, Mattermost, Discord, Microsoft Teams or Telegram. Paste one incoming
 webhook address (or a Telegram bot token and chat id) and choose what to be told about: posts
-waiting for approval, failed posts, new reviews, published posts, and channels that need
-attention.
+waiting for approval, failed posts, new reviews, published posts, channels that need
+attention, and the first comment on a post from the last 24 hours (a nudge to answer while the
+post is new).
 
 ## MCP access
 
