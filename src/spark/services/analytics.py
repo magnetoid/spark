@@ -202,8 +202,16 @@ async def _latest_metrics(
     db: AsyncSession, brand_id: int, since: datetime, until: datetime | None = None
 ):
     """Latest snapshot per target for a brand's targets published since `since`."""
-    sub = (
+    targets = (
+        select(PostTarget.id)
+        .join(SocialAccount, SocialAccount.id == PostTarget.account_id)
+        .where(SocialAccount.brand_id == brand_id, PostTarget.published_at >= since)
+    )
+    if until is not None:
+        targets = targets.where(PostTarget.published_at < until)
+    sub = (  # the newest reading per target, of this brand's targets only
         select(Metric.target_id, func.max(Metric.captured_at).label("mx"))
+        .where(Metric.target_id.in_(targets))
         .group_by(Metric.target_id)
         .subquery()
     )

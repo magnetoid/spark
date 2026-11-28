@@ -76,13 +76,14 @@ async def set_follower_goals(
     ctx: deps.BrandCtx = Depends(deps.editor_brand),
 ):
     """Set or clear follower goals. A changed goal remembers today's followers as its start."""
-    today = datetime.now(UTC).date()
+    today = follower_goals.local_today(ctx.brand.timezone)
     accounts = []
     for g in body.goals:
         acc = await db.get(SocialAccount, g.account_id)
         if acc is None or acc.brand_id != ctx.brand.id:
             raise not_found("No such channel")
-        if g.target and g.by is not None and g.by <= today:
+        new_date = g.target and g.by is not None and g.by != acc.follower_goal_by
+        if new_date and g.by <= today:  # a saved date that has passed may stay as it is
             raise ApiError(422, "date_in_past", "Pick a date after today")
         accounts.append((acc, g.target, g.by if g.target else None))
     changed = []

@@ -4,6 +4,29 @@ Changes that matter to people who run Spark. Dates are when the change reached `
 
 ## Unreleased
 
+### Fixes from a review of the newest features
+- **Client connect links**: a visit now saves only the network it connected (before, every
+  channel in the brand's Zernio profile could be saved, and channels the team had switched off
+  came back on). The public page shows its own wording for a short code, so a crafted link can
+  no longer put text on it. The one-time link stays open until you press Done, and Copy says so
+  when it fails.
+- **Fetched URLs** (AI from a page, CSV media): shared address space (100.64.0.0/10, used by
+  carrier NAT, Tailscale and some cloud metadata addresses) is refused like private addresses.
+- **Goal alerts**: each brand is saved on its own before its email goes out, so one brand's
+  failure can no longer make another brand's alert repeat every hour.
+- **Evergreen**: a draft made from the Winners card no longer holds back the post's own
+  comebacks; a deleted new-angle draft waits for the next round instead of returning the next
+  morning; copies leave out channels that were switched off; one brand's failure no longer
+  undoes the others.
+- **Winners**: sharing to the same channel twice no longer makes a second draft.
+- **Follower goals**: a saved date that has passed no longer blocks saving other channels, and
+  "today" follows the brand's timezone.
+- **Composer**: the evergreen "every N days" field can be cleared and retyped, a passed end date
+  says so, and the row wraps on a phone.
+- **Analytics**: top posts show their date in the brand's timezone, the week in review keeps
+  its place while another week loads, and reading the newest numbers no longer scans every
+  brand's metrics.
+
 ### Evergreen posts from a new angle
 - An evergreen post can **end**: after its date it stops coming back.
 - **New angle each time** (when an AI key is set): the AI writes each comeback of an evergreen

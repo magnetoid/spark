@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAction } from "@/features/api4";
 import { api, unwrap } from "@/lib/api";
 import { PlatformMark } from "@/lib/platforms";
-import { fmtDay } from "@/lib/time";
+import { addDays, fmtDay, todayKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 type S = components["schemas"];
@@ -58,7 +58,7 @@ export function FollowerGoals() {
 function status(c: FollowerGoal): { text: string; tone: string } {
   switch (c.status) {
     case "reached": return { text: "Goal reached", tone: "text-st-published" };
-    case "on_track": return { text: `On track: ${signed(c.per_week ?? 0)} a week, there around ${day(c.eta!)}`, tone: "text-st-published" };
+    case "on_track": return { text: `On track: ${signed(c.per_week ?? 0)} a week, there${c.eta ? ` around ${day(c.eta)}` : " at this pace"}`, tone: "text-st-published" };
     case "behind": return { text: `Behind: ${signed(c.per_week ?? 0)} a week now, ${n(c.needed_per_week ?? 0)} a week needed`, tone: "text-st-failed" };
     case "stalled": return { text: "Not growing over the last 60 days", tone: "text-st-failed" };
     case "learning": return { text: `Forecast after two weeks of daily counts (${c.history_days} so far)`, tone: "text-ink-2" };
@@ -96,7 +96,7 @@ function GoalRow({ c }: { c: FollowerGoal }) {
 function GoalsDialog({ open, onClose, channels }: { open: boolean; onClose: () => void; channels: FollowerGoal[] }) {
   const brand = useBrand();
   const save = useSetFollowerGoals(brand.id);
-  const [tomorrow] = useState(() => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
+  const tomorrow = addDays(todayKey(brand.timezone), 1);
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -118,7 +118,7 @@ function GoalsDialog({ open, onClose, channels }: { open: boolean; onClose: () =
               <li key={c.account_id} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_10rem] sm:items-center">
                 <span className="flex min-w-0 items-center gap-2"><PlatformMark platform={c.platform} size={14} /><span className="truncate">@{c.handle}</span><span className="text-xs text-ink-2 tnum">{c.followers != null ? `${n(c.followers)} now` : ""}</span></span>
                 <Input name={`t-${c.account_id}`} aria-label={`Follower target for @${c.handle}`} type="number" inputMode="numeric" min={1} defaultValue={c.goal ?? ""} placeholder="Target" />
-                <Input name={`b-${c.account_id}`} aria-label={`Date for @${c.handle}`} type="date" min={tomorrow} defaultValue={c.by ?? ""} />
+                <Input name={`b-${c.account_id}`} aria-label={`Date for @${c.handle}`} type="date" min={c.by && c.by < tomorrow ? c.by : tomorrow} defaultValue={c.by ?? ""} />
               </li>
             ))}
           </ul>

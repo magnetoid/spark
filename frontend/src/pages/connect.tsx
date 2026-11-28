@@ -12,6 +12,17 @@ import { applyBrandColor } from "@/lib/brand-color";
 import { PlatformMark, platformLabel } from "@/lib/platforms";
 import { fmtDateTime } from "@/lib/time";
 
+// The server sends a code; the wording lives here, so a crafted link cannot put text on this page
+const ERRORS: Record<string, string> = {
+  wrong_network: "This link cannot connect that network.",
+  team: "This channel can't be connected right now. We've told the team that manages it.",
+  expired: "The connection expired. Please try again.",
+  cancelled: "The connection was cancelled. You can try again.",
+  failed: "The network did not connect this channel. Please try again, or ask the team that manages it.",
+  pending: "The network has not confirmed the channel yet. Please try again shortly.",
+};
+const HANDLES = /^@[^\s,]{1,60}(, @[^\s,]{1,60}){0,9}$/;
+
 const STATE: Record<string, string> = { ok: "Connected", expiring: "Connected, renew soon", reconnect: "Needs reconnecting", paused: "Paused by the team" };
 
 export function ConnectPage() {
@@ -44,10 +55,10 @@ export function ConnectPage() {
         </p>
       </header>
       {search.connected && (
-        <p role="status" className="mb-4 flex items-start gap-2 rounded-card border border-st-published/40 bg-surface p-4 text-sm"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-st-published" aria-hidden />Connected {search.connected}. Thank you. You can connect another one or close this page.</p>
+        <p role="status" className="mb-4 flex items-start gap-2 rounded-card border border-st-published/40 bg-surface p-4 text-sm"><CheckCircle2 className="mt-0.5 size-4 shrink-0 text-st-published" aria-hidden />Connected{HANDLES.test(search.connected) ? ` ${search.connected}` : ""}. Thank you. You can connect another one or close this page.</p>
       )}
       {search.error && (
-        <p role="alert" className="mb-4 flex items-start gap-2 rounded-card border border-st-failed/40 bg-surface p-4 text-sm"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-st-failed" aria-hidden />{search.error}</p>
+        <p role="alert" className="mb-4 flex items-start gap-2 rounded-card border border-st-failed/40 bg-surface p-4 text-sm"><AlertTriangle className="mt-0.5 size-4 shrink-0 text-st-failed" aria-hidden />{ERRORS[search.error] ?? "The connection could not be finished. Please try again."}</p>
       )}
       <section aria-labelledby="nets-h">
         <h2 id="nets-h" className="mb-3 text-base font-semibold">Networks</h2>

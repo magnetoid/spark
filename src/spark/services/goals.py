@@ -156,8 +156,6 @@ async def alert_gaps(
 ) -> int:
     """From Thursday, email a brand's owners and editors once a week about channels short of their
     goal. Returns the emails sent."""
-    from spark.services import notify
-
     now = now or datetime.now(UTC)
     brand_ids = set(
         (
@@ -170,48 +168,67 @@ async def alert_gaps(
     )
     sent = 0
     for bid in sorted(brand_ids):
-        brand = await db.get(Brand, bid)
-        key = week_key(now, brand.timezone)
-        if brand.goal_alert_week == key:
-            continue
-        data = await channel_goals(db, brand, now)
-        if data["days_left"] > ALERT_FROM_DAYS_LEFT or _local(now, brand.timezone).hour < 9:
-            continue  # from Thursday morning, not at midnight
+        try:
+            sent += await _alert_brand(db, bid, sender, now)
+        except Exception:  # one brand's trouble must not undo, or repeat, another brand's alert
+            log.exception("goal alert for brand %s failed", bid)
+            await db.rollback()
+    return sent
+
+
+async def _alert_brand(
+    db: AsyncSession, bid: int, sender: EmailSender | None, now: datetime
+) -> int:
+    from spark.services import notify
+
+    brand = await db.get(Brand, bid)
+    key = week_key(now, brand.timezone)
+    if brand.goal_alert_week == key:
+        return 0
+    data = await channel_goals(db, brand, now)
+    if data["days_left"] > ALERT_FROM_DAYS_LEFT or _local(now, brand.timezone).hour < 9:
+        return 0  # from Thursday morning, not at midnight
+    short = [c for c in data["channels"] if c["at_risk"]]
+    if not short:
         brand.goal_alert_week = key
-        short = [c for c in data["channels"] if c["at_risk"]]
-        if not short:
-            continue
-        sender = sender or get_sender()
-        n = len(short)
-        days = data["days_left"]
-        rows = notify._rows(
-            [
-                (
-                    f"@{c['handle']}: {c['needed']} more {'post' if c['needed'] == 1 else 'posts'}",
-                    f"{c['published']} published and {c['planned']} planned of {c['goal']} this week"
-                    + (f"; {c['streak']} weeks in a row so far" if c["streak"] else ""),
-                )
-                for c in short
-            ]
-        )
-        body = notify.layout(
-            f"{brand.name}: weekly goals",
-            f"{'This channel is' if n == 1 else 'These channels are'} short of the weekly goal, "
-            f"with {days} {'day' if days == 1 else 'days'} left including today.",
-            rows,
-            f"{notify._base()}/?brand={brand.slug}",
-            "Plan posts",
-        )
-        subject = (
-            f"[{brand.name}] {n} {'channel' if n == 1 else 'channels'} short of the weekly goal"
-        )
-        for u, role in await notify._brand_people(db, brand.id):
-            if role not in ("owner", "editor") or not notify.wants(u, "notify_goals"):
-                continue
-            try:
-                await sender.send(u.email, subject, body)
-                sent += 1
-            except Exception as e:  # one bad address must not stop the others
-                log.warning("goal alert to %s failed: %s", u.email, e)
+        await db.commit()
+        return 0
+    n = len(short)
+    days = data["days_left"]
+    rows = notify._rows(
+        [
+            (
+                f"@{c['handle']}: {c['needed']} more {'post' if c['needed'] == 1 else 'posts'}",
+                f"{c['published']} published and {c['planned']} planned of {c['goal']} this week"
+                + (f"; {c['streak']} weeks in a row so far" if c["streak"] else ""),
+            )
+            for c in short
+        ]
+    )
+    body = notify.layout(
+        f"{brand.name}: weekly goals",
+        f"{'This channel is' if n == 1 else 'These channels are'} short of the weekly goal, "
+        f"with {days} {'day' if days == 1 else 'days'} left including today.",
+        rows,
+        f"{notify._base()}/?brand={brand.slug}",
+        "Plan posts",
+    )
+    subject = f"[{brand.name}] {n} {'channel' if n == 1 else 'channels'} short of the weekly goal"
+    people = [
+        u
+        for u, role in await notify._brand_people(db, brand.id)
+        if role in ("owner", "editor") and notify.wants(u, "notify_goals")
+    ]
+    emails = [u.email for u in people]
+    # saved before anything is sent: a failure later can cost this week's email, never repeat it
+    brand.goal_alert_week = key
     await db.commit()
+    sender = sender or get_sender()
+    sent = 0
+    for email in emails:
+        try:
+            await sender.send(email, subject, body)
+            sent += 1
+        except Exception as e:  # one bad address must not stop the others
+            log.warning("goal alert to %s failed: %s", email, e)
     return sent

@@ -15,6 +15,7 @@ from __future__ import annotations
 import math
 import statistics
 from datetime import UTC, date, datetime, time, timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -99,9 +100,14 @@ def _driver(snaps: list[tuple[date, int]], posts: list[date], today: date) -> di
     }
 
 
+def local_today(tz: str, now: datetime | None = None) -> date:
+    """Today in the brand's timezone."""
+    return (now or datetime.now(UTC)).astimezone(ZoneInfo(tz)).date()
+
+
 async def brand_goals(db: AsyncSession, brand: Brand, today: date | None = None) -> list[dict]:
     """Every active channel: followers now, its goal and forecast, and the posting-rate comparison."""
-    today = today or datetime.now(UTC).date()
+    today = today or local_today(brand.timezone)
     accounts = list(
         (
             await db.execute(

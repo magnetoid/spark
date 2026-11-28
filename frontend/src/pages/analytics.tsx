@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAnalytics, useRefreshAnalytics } from "@/features/api4";
 import { ReportsSection } from "@/features/reports/panels";
 import { PlatformMark, platformLabel } from "@/lib/platforms";
-import { fmtDay } from "@/lib/time";
+import { fmtDay, zonedDateKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { FollowerGoals } from "@/features/goals/followers";
 import { WeeklyReview } from "@/features/goals/review";
@@ -126,7 +126,7 @@ export function AnalyticsPage() {
                     <span className="grid size-6 shrink-0 place-items-center rounded-full border border-line"><PlatformMark platform={t.platform} size={12} /></span>
                     <div className="min-w-0 flex-1">
                       <p className="line-clamp-2">{t.text || "(media only)"}</p>
-                      <div className="mt-0.5 text-xs text-ink-2">{t.handle}{t.published_at && ` · ${fmtDay(t.published_at.slice(0, 10), { day: "numeric", month: "short" })}`}{t.url && <> · <a href={t.url} target="_blank" rel="noopener" className="underline">View</a></>}</div>
+                      <div className="mt-0.5 text-xs text-ink-2">{t.handle}{t.published_at && ` · ${fmtDay(zonedDateKey(t.published_at, brand.timezone), { day: "numeric", month: "short" })}`}{t.url && <> · <a href={t.url} target="_blank" rel="noopener" className="underline">View</a></>}</div>
                     </div>
                     <div className="text-right tnum"><div className="font-medium">{fmt(t.engagements)}</div><div className="text-xs text-ink-2">{fmt(t.impressions)} impr.</div></div>
                   </li>

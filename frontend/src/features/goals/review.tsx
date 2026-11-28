@@ -3,7 +3,7 @@
  * its posts in the 90 days before), with the plain findings the next weekly plan also reads.
  */
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { components } from "@/api/schema";
 import { useBrand } from "@/app/session";
@@ -21,6 +21,7 @@ type ReviewPost = S["ReviewPostOut"];
 export const useWeeklyReview = (b: number, week: string | null) => useQuery({
   queryKey: ["weekly-review", b, week],
   queryFn: async () => unwrap(await api.GET("/brands/{brand_id}/weekly-review", { params: { path: { brand_id: b }, query: week ? { week } : {} } })),
+  placeholderData: keepPreviousData,
 });
 
 const VERDICT: Record<ReviewPost["verdict"], string> = {

@@ -4,6 +4,7 @@
  */
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Check, Copy, Link2, X } from "lucide-react";
 import type { components } from "@/api/schema";
 import { useBrand } from "@/app/session";
@@ -47,6 +48,10 @@ export function ClientConnectLinks({ networks }: { networks: Record<string, stri
   const [copied, setCopied] = useState(false);
   const toggle = (k: string) => setPicked((v) => (v.includes(k) ? v.filter((x) => x !== k) : [...v, k]));
   const close = () => { setOpen(false); setCreated(null); setPicked([]); setCopied(false); };
+  const copy = async (url: string) => {
+    try { await navigator.clipboard.writeText(url); setCopied(true); }
+    catch { toast.error("Could not copy. Select the link and copy it by hand."); }
+  };
   const label = (k: string) => networks[k] ?? k;
   return (
     <section aria-labelledby="ccl-h">
@@ -70,15 +75,15 @@ export function ClientConnectLinks({ networks }: { networks: Record<string, stri
           ))}
         </ul>
       )}
-      <Dialog open={open} onOpenChange={(o) => !o && close()}>
+      <Dialog open={open} onOpenChange={(o) => { if (!o && !created) close(); }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader><DialogTitle>{created ? "Connect link ready" : "New connect link"}</DialogTitle></DialogHeader>
           {created ? (
             <div className="space-y-3 text-sm">
-              <p className="text-ink-2">Anyone with this link can connect {created.platforms.length ? created.platforms.map(label).join(", ") : "channels"} to {brand.name}. It is shown only now; you'll get an email when a channel is connected.</p>
+              <p className="text-ink-2">Anyone with this link can connect {created.platforms.length ? created.platforms.map(label).join(", ") : "channels"} to {brand.name}. It is shown only now, so copy it before you press Done. You'll get an email when a channel is connected.</p>
               <div className="flex items-center gap-2">
                 <Input readOnly value={created.url} onFocus={(e) => e.currentTarget.select()} aria-label="Connect link" />
-                <Button size="sm" onClick={() => { void navigator.clipboard.writeText(created.url); setCopied(true); }}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? "Copied" : "Copy"}</Button>
+                <Button size="sm" onClick={() => { void copy(created.url); }}>{copied ? <Check className="size-4" /> : <Copy className="size-4" />}{copied ? "Copied" : "Copy"}</Button>
               </div>
               <DialogFooter><Button onClick={close}>Done</Button></DialogFooter>
             </div>

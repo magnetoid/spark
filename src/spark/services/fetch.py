@@ -23,18 +23,17 @@ BLOCKED_HOSTS = {"localhost", "metadata.google.internal"}
 
 def _public_ip(ip: str) -> bool:
     addr = ipaddress.ip_address(ip)
-    return not (
+    if addr.version == 6 and addr.ipv4_mapped is not None:
+        return _public_ip(str(addr.ipv4_mapped))
+    # is_global also rules out shared address space (100.64.0.0/10: carrier NAT, Tailscale and
+    # some cloud metadata addresses), which is neither "private" nor public
+    return addr.is_global and not (
         addr.is_private
         or addr.is_loopback
         or addr.is_link_local
         or addr.is_multicast
         or addr.is_reserved
         or addr.is_unspecified
-        or (
-            addr.version == 6
-            and addr.ipv4_mapped is not None
-            and not _public_ip(str(addr.ipv4_mapped))
-        )
     )
 
 

@@ -127,7 +127,7 @@ function TodayBody({ data, tz }: { data: Today; tz: string }) {
 function Timeline({ items, now, tz }: { items: Today["timeline"]; now: string; tz: string }) {
   const pos = (iso: string) => (minutesOfDay(iso, tz) / 1440) * 100;
   return (
-    <div className="relative h-10" role="img" aria-label={`${items.length} posts across today`}>
+    <div className="relative h-10" role="img" aria-label={items.length === 1 ? "1 post across today" : `${items.length} posts across today`}>
       <div className="absolute inset-x-0 top-1/2 h-px bg-line-strong" />
       {[0, 6, 12, 18, 24].map((h) => (
         <span key={h} className="absolute top-full -translate-x-1/2 text-[10px] text-ink-2 tnum" style={{ left: `${(h / 24) * 100}%` }}>{h === 24 ? "24" : String(h).padStart(2, "0")}</span>

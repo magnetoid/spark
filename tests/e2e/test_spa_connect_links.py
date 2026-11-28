@@ -44,6 +44,10 @@ async def test_owner_makes_a_connect_link_and_client_opens_it(page):
         assert await cp.get_by_role("link", name="Instagram").count() == 0
         await nets.click()  # Zernio cannot be reached: back on the page with a plain note
         await cp.get_by_role("alert").filter(has_text="team that manages it").wait_for()
+        # words in a crafted link never reach the page: only known codes have wording
+        await cp.goto(link + "?error=Call+555+0100+to+finish&connected=now+call+555")
+        await cp.get_by_role("alert").filter(has_text="could not be finished").wait_for()
+        assert await cp.get_by_text("555").count() == 0
         await client.close()
         assert not errors, errors
     finally:

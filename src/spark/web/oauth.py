@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spark.db import get_db
-from spark.models import Brand, User
+from spark.models import Brand, SocialAccount, User
 from spark.platforms import PlatformError, get_adapter
 from spark.platforms.zernio import ZernioAdapter
 from spark.security import token as token_
@@ -181,7 +181,8 @@ async def zernio_callback(
 
 # ---- connect links: a client connects their own channels, no Spark account -------------------
 CLIENT_CALLBACK = "/accounts/zernio/client-callback"
-TEAM_NOTE = "This channel can't be connected right now. We've told the team that manages it."
+# The public page shows its own wording for each code, so a crafted link cannot put words on it
+CLIENT_ERRORS = ("wrong_network", "team", "expired", "cancelled", "failed", "pending")
 
 
 def _client_back(token: str, **q: str) -> RedirectResponse:
@@ -215,11 +216,11 @@ async def client_connect(
     link, brand = found
     if platform not in connect_links.platforms(link):
         await db.commit()
-        return _client_back(token, error="This link cannot connect that network.")
+        return _client_back(token, error="wrong_network")
     adapter = ZernioAdapter.for_platform(platform)
     if not adapter.is_configured():
         await db.commit()
-        return _client_back(token, error=TEAM_NOTE)
+        return _client_back(token, error="team")
     state = token_(16)
     try:
         profile_id = await adapter.ensure_profile(brand)
@@ -237,7 +238,7 @@ async def client_connect(
             actor_name="Client (connect link)",
         )
         await db.commit()
-        return _client_back(token, error=TEAM_NOTE)
+        return _client_back(token, error="team")
     request.session["zernio_client"] = {
         "state": state,
         "platform": platform,
@@ -261,7 +262,7 @@ async def client_callback(request: Request, db: AsyncSession = Depends(get_db)):
         )
     token = pending["token"]
     if pending["state"] != q.get("state"):
-        return _client_back(token, error="The connection expired. Please try again.")
+        return _client_back(token, error="expired")
     found = await connect_links.find(db, token)
     if found is None or found[0].id != pending["link_id"]:
         return _dead_link()
@@ -281,23 +282,34 @@ async def client_callback(request: Request, db: AsyncSession = Depends(get_db)):
         )
         await db.commit()
         if q["error"] == "oauth_denied":
-            return _client_back(token, error="The connection was cancelled. You can try again.")
-        return _client_back(
-            token,
-            error="The network did not connect this channel. Please try again, or ask the team "
-            "that manages it.",
-        )
+            return _client_back(token, error="cancelled")
+        return _client_back(token, error="failed")
     if not brand.zernio_profile_id:  # never list every profile on Zernio for a client
         await db.commit()
-        return _client_back(token, error=TEAM_NOTE)
+        return _client_back(token, error="team")
     try:
         pairs = await ZernioAdapter.for_platform(platform).list_accounts(brand.zernio_profile_id)
     except (PlatformError, httpx.HTTPError) as e:
         log.warning("client connect callback for brand %s failed: %s", brand.id, e)
         await db.commit()
-        return _client_back(token, error=TEAM_NOTE)
+        return _client_back(token, error="team")
+    # the profile holds every network of the brand: keep only the one this visit connected
+    pairs = [(p, a) for p, a in pairs if p == platform and p in connect_links.platforms(link)]
     if account_id := q.get("accountId"):
         pairs = [(p, a) for p, a in pairs if a.external_id == account_id]
+    else:  # no account named: do not switch back on a channel the team switched off
+        off = set(
+            (
+                await db.execute(
+                    select(SocialAccount.external_id).where(
+                        SocialAccount.brand_id == brand.id,
+                        SocialAccount.platform == platform,
+                        SocialAccount.is_active.is_(False),
+                    )
+                )
+            ).scalars()
+        )
+        pairs = [(p, a) for p, a in pairs if a.external_id not in off]
     rows = []
     for plat, acc in pairs:
         rows += await save_connected(db, brand, plat, [acc], provider="zernio")
@@ -315,8 +327,6 @@ async def client_callback(request: Request, db: AsyncSession = Depends(get_db)):
     connect_links.count_connected(link, len(rows))
     await db.commit()
     if not rows:
-        return _client_back(
-            token, error="The network has not confirmed the channel yet. Please try again shortly."
-        )
+        return _client_back(token, error="pending")
     await connect_links.tell_team(db, brand, rows)
     return _client_back(token, connected=", ".join(f"@{a.handle}" for a in rows))
