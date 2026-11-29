@@ -553,11 +553,20 @@ class ValidateIn(BaseModel):
     link: str | None = None
     post_types: dict[str, str] = {}
     options: dict[str, TargetOptions] = {}
+    when: datetime | None = Field(
+        None, description="When the post would go out, for the spacing check; none for the queue"
+    )
+    post_id: int | None = Field(
+        None, description="The post being edited, so it is not its own repeat"
+    )
 
 
 class ValidateOut(BaseModel):
     problems: dict[str, list[str]]
     warnings: dict[str, list[str]]
+    general: list[str] = Field(
+        [], description="Warnings about the post as a whole, such as alt text"
+    )
 
 
 class SlotOut(BaseModel):

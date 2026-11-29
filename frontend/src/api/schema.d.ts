@@ -6125,6 +6125,11 @@ export interface components {
                 [key: string]: components["schemas"]["TargetOptions"];
             };
             /**
+             * Post Id
+             * @description The post being edited, so it is not its own repeat
+             */
+            post_id?: number | null;
+            /**
              * Post Types
              * @default {}
              */
@@ -6135,9 +6140,20 @@ export interface components {
             targets: {
                 [key: string]: string;
             };
+            /**
+             * When
+             * @description When the post would go out, for the spacing check; none for the queue
+             */
+            when?: string | null;
         };
         /** ValidateOut */
         ValidateOut: {
+            /**
+             * General
+             * @description Warnings about the post as a whole, such as alt text
+             * @default []
+             */
+            general: string[];
             /** Problems */
             problems: {
                 [key: string]: string[];

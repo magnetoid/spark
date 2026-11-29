@@ -4,6 +4,22 @@ Changes that matter to people who run Spark. Dates are when the change reached `
 
 ## Unreleased
 
+### Checks before publishing
+- **The composer now warns, without blocking,** about: images with no alt text (once for the
+  post, with a "+ Alt" button on each image to write it there, by hand or with AI); more
+  hashtags than a network rewards (Instagram 5, LinkedIn 3, X 2, Threads one topic tag, and so
+  on); a post almost the same as one on the same channel in the 30 days before or after (links
+  and punctuation aside); a second post on one channel too close to another (an hour apart, 15
+  minutes on X, Bluesky and Mastodon, 30 on Threads); and an X post with a link, which X's API
+  charges about 13 times more to publish.
+- The spacing check uses the time a scheduled or "Publish now" post would go out; queued posts
+  get their own free slot and are not checked.
+- `POST /brands/{brand_id}/posts/validate` takes `when` and `post_id` and returns `general`, the
+  warnings about the post as a whole. The `create_post` MCP tool returns the same warnings by
+  channel handle, so an assistant can tell you about them.
+- **Fixed:** generating an image from inside the composer also submitted the post, so with
+  "Publish now" picked it went out. Forms in dialogs over the composer no longer submit it.
+
 ### Best times, done honestly
 - **Analytics → Best times to post** now compares each channel with its own usual (the median
   engagement rate of its posts in the last 90 days) instead of ranking raw rates across every

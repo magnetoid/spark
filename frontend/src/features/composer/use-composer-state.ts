@@ -8,6 +8,7 @@ import type { AccountOut, MediaOut, PostOut, PostWrite } from "@/features/posts/
 import { autosavePost, validateTargets } from "@/features/posts/api";
 import { insertHashtags, splitThread } from "@/features/composer/thread";
 import { cleanExtras, hasExtras, noExtras, type Extras } from "@/features/composer/extras";
+import { fromLocalInput } from "@/lib/time";
 
 export type Action = PostWrite["action"];
 
@@ -62,12 +63,14 @@ export function draftFromPost(post: PostOut, media: MediaOut[], toLocal: (iso: s
   });
 }
 
-export function useComposerState(initial: ComposerDraft, brandId: number, accounts: AccountOut[], autosave: boolean, onAutosaved?: (postId: number) => void) {
+export function useComposerState(initial: ComposerDraft, brandId: number, accounts: AccountOut[], autosave: boolean, onAutosaved?: (postId: number) => void, timezone = "UTC") {
   const [draft, dispatch] = useReducer((d: ComposerDraft, patch: Patch) => ({ ...d, ...(typeof patch === "function" ? patch(d) : patch) }), initial);
   const [serverProblems, setProblems] = useState<Record<string, string[]>>({});
   const [serverWarnings, setWarnings] = useState<Record<string, string[]>>({});
   const problems = draft.selected.length ? serverProblems : {};
   const warnings = draft.selected.length ? serverWarnings : {};
+  const [serverGeneral, setGeneral] = useState<string[]>([]);
+  const general = draft.selected.length ? serverGeneral : [];
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const byId = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const set = useCallback((patch: Patch) => dispatch(patch), []);
@@ -85,11 +88,14 @@ export function useComposerState(initial: ComposerDraft, brandId: number, accoun
     if (!draft.selected.length) return;
     validateTimer.current = window.setTimeout(() => {
       const targets = Object.fromEntries(draft.selected.map((id) => [String(id), textFor(id)]));
+      // when it would go out, for the spacing check; the queue picks its own free slot
+      const when = draft.action === "now" ? new Date().toISOString() : draft.action === "schedule" && draft.scheduledAt ? fromLocalInput(draft.scheduledAt, timezone) : null;
       validateTargets(brandId, targets, draft.media.map((m) => m.id), draft.link || null, Object.fromEntries(draft.selected.map((id) => [String(id), draft.postTypes[id] ?? "post"])),
-        Object.fromEntries(draft.selected.filter((id) => draft.options[id]).map((id) => [String(id), draft.options[id]]))).then((r) => { setProblems(r.problems); setWarnings(r.warnings); }).catch(() => { /* offline: keep client checks */ });
+        Object.fromEntries(draft.selected.filter((id) => draft.options[id]).map((id) => [String(id), draft.options[id]])), { when, post_id: draft.postId })
+        .then((r) => { setProblems(r.problems); setWarnings(r.warnings); setGeneral(r.general ?? []); }).catch(() => { /* offline: keep client checks */ });
     }, 300);
     return () => { if (validateTimer.current) window.clearTimeout(validateTimer.current); };
-  }, [brandId, draft.selected, draft.content, draft.overrides, draft.media, draft.link, draft.postTypes, draft.options, textFor]);
+  }, [brandId, draft.selected, draft.content, draft.overrides, draft.media, draft.link, draft.postTypes, draft.options, draft.action, draft.scheduledAt, draft.postId, timezone, textFor]);
 
   // autosave: keep an unfinished post as a hidden draft, two seconds after the last change
   const autosaveTimer = useRef<number | null>(null);
@@ -130,6 +136,7 @@ export function useComposerState(initial: ComposerDraft, brandId: number, accoun
   };
   const addMedia = (items: MediaOut[]) => set((d) => ({ media: [...d.media, ...items.filter((m) => !d.media.some((x) => x.id === m.id))] }));
   const removeMedia = (id: number) => set((d) => ({ media: d.media.filter((m) => m.id !== id) }));
+  const replaceMedia = (next: MediaOut) => set((d) => ({ media: d.media.map((m) => (m.id === next.id ? next : m)) }));
   const moveMedia = (from: number, to: number) => set((d) => { const m = [...d.media]; const [it] = m.splice(from, 1); m.splice(to, 0, it); return { media: m }; });
   const useTemplate = (body: string) => set({ content: body });
   const addHashtags = (tags: string[]) => set((d) => ({ content: insertHashtags(d.content, tags) }));
@@ -146,8 +153,8 @@ export function useComposerState(initial: ComposerDraft, brandId: number, accoun
     })),
   });
 
-  return { draft, set, problems, warnings, savedAt, byId, textFor, limit, over, threadOver, hasProblems, toggle, setOverride,
-           setFirstComment, setThread, setPostType, setOptions, split, addMedia, removeMedia, moveMedia, useTemplate, addHashtags, toWrite };
+  return { draft, set, problems, warnings, general, savedAt, byId, textFor, limit, over, threadOver, hasProblems, toggle, setOverride,
+           setFirstComment, setThread, setPostType, setOptions, split, addMedia, removeMedia, replaceMedia, moveMedia, useTemplate, addHashtags, toWrite };
 }
 
 export type ComposerState = ReturnType<typeof useComposerState>;

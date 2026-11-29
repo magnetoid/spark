@@ -10266,6 +10266,18 @@
             "title": "Options",
             "type": "object"
           },
+          "post_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The post being edited, so it is not its own repeat",
+            "title": "Post Id"
+          },
           "post_types": {
             "additionalProperties": {
               "type": "string"
@@ -10280,6 +10292,19 @@
             },
             "title": "Targets",
             "type": "object"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the post would go out, for the spacing check; none for the queue",
+            "title": "When"
           }
         },
         "required": [
@@ -10290,6 +10315,15 @@
       },
       "ValidateOut": {
         "properties": {
+          "general": {
+            "default": [],
+            "description": "Warnings about the post as a whole, such as alt text",
+            "items": {
+              "type": "string"
+            },
+            "title": "General",
+            "type": "array"
+          },
           "problems": {
             "additionalProperties": {
               "items": {

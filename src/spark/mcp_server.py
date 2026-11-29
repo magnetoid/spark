@@ -27,7 +27,7 @@ from spark.config import get_settings
 from spark.db import SessionLocal
 from spark.models import Brand, Idea, Post, PostStatus, SocialAccount, User
 from spark.services import posts as post_svc
-from spark.services import scheduler
+from spark.services import prepublish, scheduler
 
 log = logging.getLogger(__name__)
 
@@ -395,7 +395,23 @@ async def create_post(
         await db.commit()
         await post_svc.enqueue_due(post)
         await db.refresh(post, ["targets"])
-        return {"message": msg, "post": _post(post, b)}
+        out = {"message": msg, "post": _post(post, b)}
+        if warnings := await _warnings(db, b, post, accounts):
+            out["warnings"] = warnings
+        return out
+
+
+async def _warnings(db, b, post, accounts) -> dict[str, list[str]]:
+    """The checks before publishing, by channel handle; only channels with something to say."""
+    when = post.scheduled_at if post.status != PostStatus.draft else None
+    out = {}
+    for a in accounts:
+        t = next((t for t in post.targets if t.account_id == a.id), None)
+        text = (t.content_override if t else None) or post.content
+        found = await prepublish.channel(db, b, a, text, link=post.link, when=when, post_id=post.id)
+        if found:
+            out[a.handle] = found
+    return out
 
 
 @server.tool(annotations=PUBLISH)

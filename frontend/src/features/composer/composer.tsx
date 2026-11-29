@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { GenerateImageButton } from "@/features/media/panels";
+import { AltTextDialog, GenerateImageButton } from "@/features/media/panels";
 import { usePillars } from "@/features/planning/api";
 import { StatusBadge } from "@/components/page";
 import { PlatformMark } from "@/lib/platforms";
@@ -51,10 +51,11 @@ export function Composer({ initial, existing, onSaved, onCancel, compact, onAuto
   const { data: templates = [] } = useTemplates(brand.id);
   const { data: hashtagGroups = [] } = useHashtagGroups(brand.id);
   const active = accounts.filter((a) => a.is_active);
-  const s = useComposerState(initial, brand.id, accounts, true, onAutosaved);
+  const s = useComposerState(initial, brand.id, accounts, true, onAutosaved, brand.timezone);
   const { draft, set } = s;
   const actions = usePostActions(brand.id);
   const [picker, setPicker] = useState(false);
+  const [altFor, setAltFor] = useState<MediaOut | null>(null);
   const [editing, setEditing] = useState<number | null>(null);
   const [uploads, setUploads] = useState<{ key: string; pct: number }[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -122,7 +123,7 @@ export function Composer({ initial, existing, onSaved, onCancel, compact, onAuto
   return (
     <div className={cn("grid gap-6 lg:grid-cols-5", compact && "lg:grid-cols-5")} onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
          onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }} onDrop={onDrop} onPaste={onPaste}>
-      <form className="space-y-5 lg:col-span-3" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
+      <form className="space-y-5 lg:col-span-3" onSubmit={(e) => { e.preventDefault(); if (e.target === e.currentTarget) void submit(); /* dialogs inside (alt text, generate) submit their own forms */ }}>
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">{existing ? "Edit post" : "New post"}</h2>
           <div className="flex items-center gap-3 text-xs text-ink-2">
@@ -224,6 +225,10 @@ export function Composer({ initial, existing, onSaved, onCancel, compact, onAuto
                    className="relative size-20 cursor-grab overflow-hidden rounded-control border border-line bg-hover" title={m.name}>
                 {m.is_video ? <div className="grid h-full place-items-center text-xs text-ink-2">video</div> : <img src={m.url} alt={m.alt_text ?? ""} className="pointer-events-none h-full w-full object-cover" />}
                 <button type="button" onClick={() => s.removeMedia(m.id)} aria-label={`Remove ${m.name}`} className="absolute right-0.5 top-0.5 grid size-5 place-items-center rounded bg-surface/90 text-ink-2 hover:text-ink"><X className="size-3" /></button>
+                {!m.is_video && m.content_type.startsWith("image/") && (
+                  <button type="button" onClick={() => setAltFor(m)} aria-label={m.alt_text ? `Edit alt text for ${m.name}` : `Add alt text for ${m.name}`} title={m.alt_text || "No alt text yet"}
+                          className={cn("absolute bottom-0.5 left-0.5 rounded px-1 text-[10px] font-medium", m.alt_text ? "bg-surface/90 text-ink-2 hover:text-ink" : "bg-st-pending text-white")}>{m.alt_text ? "Alt" : "+ Alt"}</button>
+                )}
               </div>
             ))}
             {uploads.map((u) => (
@@ -238,6 +243,8 @@ export function Composer({ initial, existing, onSaved, onCancel, compact, onAuto
             </label>
             <Button type="button" variant="ghost" size="sm" className="self-end text-ink-2" onClick={() => setPicker(true)}><Library className="size-4" />Library</Button>
           </div>
+          {s.general.length > 0 && <ul className="mt-1.5 space-y-0.5 text-xs text-st-pending" aria-label="Checks for the whole post">{s.general.map((w) => <li key={w}>{w}</li>)}</ul>}
+          {altFor && <AltTextDialog media={altFor} open onOpenChange={(o) => { if (!o) setAltFor(null); }} onSaved={(m) => s.replaceMedia(m)} />}
         </div>
 
         <div className="space-y-1.5">

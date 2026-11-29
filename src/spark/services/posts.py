@@ -22,7 +22,7 @@ from spark.models import (
     User,
 )
 from spark.platforms import PublishPayload, adapter_for
-from spark.services import access, guardrails, jobs, scheduler
+from spark.services import access, guardrails, jobs, prepublish, scheduler
 from spark.services.links import shorten_in_text
 from spark.services.publisher import as_utc, validate_post
 
@@ -402,8 +402,12 @@ async def validate_targets(
     link: str | None,
     post_types: dict[str, str] | None = None,
     options: dict[str, dict] | None = None,
-) -> dict[str, dict[str, list[str]]]:
-    """Live validation while typing: per-channel problems (block placing) and warnings (shown only)."""
+    *,
+    when: datetime | None = None,
+    post_id: int | None = None,
+) -> dict:
+    """Live validation while typing: per-channel problems (block placing) and warnings (shown
+    only), plus warnings about the post as a whole (`general`)."""
     media = []
     if media_ids:
         media = (
@@ -431,5 +435,8 @@ async def validate_targets(
                 options=clean_options(adapter, (options or {}).get(str(aid))),
             )
             problems[str(aid)] = adapter.validate(payload) + gp
-            warnings[str(aid)] = gw
-    return {"problems": problems, "warnings": warnings}
+            warnings[str(aid)] = gw + await prepublish.channel(
+                db, brand, acc, text or "", link=link, when=when, post_id=post_id
+            )
+    general = prepublish.alt_text(list(media)) if targets else []
+    return {"problems": problems, "warnings": warnings, "general": general}

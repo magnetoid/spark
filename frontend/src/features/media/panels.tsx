@@ -114,6 +114,38 @@ export function AltTextButton({ media, className }: { media: MediaOut; className
   return <button type="button" onClick={() => write.mutate(media.id)} disabled={write.isPending} title="Write alt text with AI" className={cn("text-ink-2 hover:text-ink", className)}>{write.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}<span className="sr-only">Write alt text with AI</span></button>;
 }
 
+/** Write or edit one image's alt text without leaving the composer. */
+export function AltTextDialog({ media, open, onOpenChange, onSaved }: { media: MediaOut; open: boolean; onOpenChange: (o: boolean) => void; onSaved?: (m: MediaOut) => void }) {
+  const brand = useBrand();
+  const { data: session } = useSession();
+  const update = useUpdateMedia(brand.id);
+  const write = useWriteAltText(brand.id);
+  const [text, setText] = useState(media.alt_text ?? "");
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    update.mutate({ id: media.id, body: { alt_text: text.trim() } }, { onSuccess: (m) => { onSaved?.(m); onOpenChange(false); } });
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader><DialogTitle>Alt text</DialogTitle></DialogHeader>
+        <form onSubmit={save} className="space-y-3">
+          <img src={media.url} alt="" className="mx-auto max-h-48 rounded-control object-contain" />
+          <div className="space-y-1.5">
+            <Label htmlFor={`alt-${media.id}`}>Describe the image for people who can't see it</Label>
+            <Textarea id={`alt-${media.id}`} rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="A red mug on a wooden desk next to a laptop" autoFocus />
+          </div>
+          <DialogFooter>
+            {session?.features.ai && <Button type="button" variant="ghost" className="mr-auto" disabled={write.isPending} onClick={() => write.mutate(media.id, { onSuccess: (m) => setText(m.alt_text ?? "") })}>{write.isPending ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}Write with AI</Button>}
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit" disabled={update.isPending}>Save alt text</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ---- the channel grid ------------------------------------------------------------------------------------
 export function ChannelGrid({ accountId }: { accountId: number }) {
   const brand = useBrand();

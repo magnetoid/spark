@@ -129,6 +129,8 @@ async def validate(
         body.link,
         body.post_types,
         {aid: o.model_dump(exclude_none=True) for aid, o in body.options.items()},
+        when=body.when,
+        post_id=body.post_id,
     )
     return ValidateOut(**out)
 
