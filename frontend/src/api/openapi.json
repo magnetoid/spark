@@ -866,6 +866,194 @@
         "title": "AutosaveOut",
         "type": "object"
       },
+      "BestTimeSlot": {
+        "properties": {
+          "engagement_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engagement Rate Pct"
+          },
+          "hour": {
+            "title": "Hour",
+            "type": "integer"
+          },
+          "posts": {
+            "title": "Posts",
+            "type": "integer"
+          },
+          "vs_usual": {
+            "title": "Vs Usual",
+            "type": "number"
+          },
+          "weekday": {
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weekday",
+          "hour",
+          "posts",
+          "vs_usual",
+          "engagement_rate_pct"
+        ],
+        "title": "BestTimeSlot",
+        "type": "object"
+      },
+      "BestTimesChannel": {
+        "properties": {
+          "account_id": {
+            "title": "Account Id",
+            "type": "integer"
+          },
+          "clear": {
+            "title": "Clear",
+            "type": "boolean"
+          },
+          "handle": {
+            "title": "Handle",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "posts": {
+            "title": "Posts",
+            "type": "integer"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/BestTimeSlot"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "slots_rated": {
+            "title": "Slots Rated",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "learning"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "usual_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Usual Rate Pct"
+          }
+        },
+        "required": [
+          "posts",
+          "status",
+          "slots_rated",
+          "slots",
+          "clear",
+          "account_id",
+          "platform",
+          "handle",
+          "usual_rate_pct"
+        ],
+        "title": "BestTimesChannel",
+        "type": "object"
+      },
+      "BestTimesOut": {
+        "description": "Per channel, against its own usual; `brand` pools every active channel, each post\nmeasured against its own channel's usual, for channels that are still learning.",
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/BestTimesSummary"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/BestTimesChannel"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "min_posts": {
+            "title": "Min Posts",
+            "type": "integer"
+          },
+          "stands_out_pct": {
+            "title": "Stands Out Pct",
+            "type": "integer"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "min_posts",
+          "timezone",
+          "stands_out_pct",
+          "channels",
+          "brand"
+        ],
+        "title": "BestTimesOut",
+        "type": "object"
+      },
+      "BestTimesSummary": {
+        "properties": {
+          "clear": {
+            "title": "Clear",
+            "type": "boolean"
+          },
+          "posts": {
+            "title": "Posts",
+            "type": "integer"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/BestTimeSlot"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "slots_rated": {
+            "title": "Slots Rated",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "learning"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "posts",
+          "status",
+          "slots_rated",
+          "slots",
+          "clear"
+        ],
+        "title": "BestTimesSummary",
+        "type": "object"
+      },
       "BioIn": {
         "properties": {
           "avatar_media_id": {
@@ -12402,6 +12590,49 @@
           }
         },
         "summary": "Refresh",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/brands/{brand_id}/best-times": {
+      "get": {
+        "description": "When each channel's posts do better than its own usual, rated only on enough posts.",
+        "operationId": "best_brands__brand_id__best_times_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brand_id",
+            "required": true,
+            "schema": {
+              "title": "Brand Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BestTimesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Best",
         "tags": [
           "analytics"
         ]

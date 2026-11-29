@@ -779,6 +779,41 @@ class Breakdown(BaseModel):
     engagement_rate_pct: float
 
 
+class BestTimeSlot(BaseModel):
+    weekday: int  # 0 = Monday, in the brand's timezone
+    hour: int
+    posts: int
+    vs_usual: float  # the median post's rate over the channel's usual: 1.5 = half again as much
+    engagement_rate_pct: float | None  # None for the brand, where networks are mixed
+
+
+class BestTimesSummary(BaseModel):
+    posts: int  # posts with numbers in the window (seen by 20 or more)
+    status: Literal["ready", "learning"]  # ready: two times rated
+    slots_rated: int
+    slots: list[BestTimeSlot]  # best first; empty while learning
+    clear: bool  # the best time is at least `stands_out_pct` above the usual
+
+
+class BestTimesChannel(BestTimesSummary):
+    account_id: int
+    platform: str
+    handle: str
+    usual_rate_pct: float | None
+
+
+class BestTimesOut(BaseModel):
+    """Per channel, against its own usual; `brand` pools every active channel, each post
+    measured against its own channel's usual, for channels that are still learning."""
+
+    days: int
+    min_posts: int
+    timezone: str
+    stands_out_pct: int
+    channels: list[BestTimesChannel]
+    brand: BestTimesSummary
+
+
 class SlotBreakdown(BaseModel):
     account_id: int
     platform: str

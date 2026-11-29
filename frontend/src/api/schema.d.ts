@@ -447,6 +447,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand_id}/best-times": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Best
+         * @description When each channel's posts do better than its own usual, rated only on enough posts.
+         */
+        get: operations["best_brands__brand_id__best_times_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand_id}/bio": {
         parameters: {
             query?: never;
@@ -2990,6 +3010,77 @@ export interface components {
              * Format: date-time
              */
             saved_at: string;
+        };
+        /** BestTimeSlot */
+        BestTimeSlot: {
+            /** Engagement Rate Pct */
+            engagement_rate_pct: number | null;
+            /** Hour */
+            hour: number;
+            /** Posts */
+            posts: number;
+            /** Vs Usual */
+            vs_usual: number;
+            /** Weekday */
+            weekday: number;
+        };
+        /** BestTimesChannel */
+        BestTimesChannel: {
+            /** Account Id */
+            account_id: number;
+            /** Clear */
+            clear: boolean;
+            /** Handle */
+            handle: string;
+            /** Platform */
+            platform: string;
+            /** Posts */
+            posts: number;
+            /** Slots */
+            slots: components["schemas"]["BestTimeSlot"][];
+            /** Slots Rated */
+            slots_rated: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "learning";
+            /** Usual Rate Pct */
+            usual_rate_pct: number | null;
+        };
+        /**
+         * BestTimesOut
+         * @description Per channel, against its own usual; `brand` pools every active channel, each post
+         *     measured against its own channel's usual, for channels that are still learning.
+         */
+        BestTimesOut: {
+            brand: components["schemas"]["BestTimesSummary"];
+            /** Channels */
+            channels: components["schemas"]["BestTimesChannel"][];
+            /** Days */
+            days: number;
+            /** Min Posts */
+            min_posts: number;
+            /** Stands Out Pct */
+            stands_out_pct: number;
+            /** Timezone */
+            timezone: string;
+        };
+        /** BestTimesSummary */
+        BestTimesSummary: {
+            /** Clear */
+            clear: boolean;
+            /** Posts */
+            posts: number;
+            /** Slots */
+            slots: components["schemas"]["BestTimeSlot"][];
+            /** Slots Rated */
+            slots_rated: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "learning";
         };
         /** BioIn */
         BioIn: {
@@ -7283,6 +7374,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    best_brands__brand_id__best_times_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BestTimesOut"];
                 };
             };
             /** @description Validation Error */

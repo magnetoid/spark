@@ -4,13 +4,12 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from spark.api import deps
-from spark.api.schemas import AnalyticsOut, TopPost, WeekPoint
+from spark.api.schemas import AnalyticsOut, BestTimesOut, TopPost, WeekPoint
 from spark.db import get_db
-from spark.services import analytics, scheduler
+from spark.services import analytics, best_times
 from spark.services.publisher import as_utc
 
 router = APIRouter(tags=["analytics"])
-DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
 @router.get("/brands/{brand_id}/analytics", response_model=AnalyticsOut)
@@ -22,7 +21,7 @@ async def overview(
     data = await analytics.overview(db, ctx.brand.id, days=days)
     prev = await analytics.compare(db, ctx.brand.id, days=days)
     clicks = await analytics.link_clicks_series(db, ctx.brand.id, days=days)
-    best = await scheduler.best_times(db, ctx.brand.id)
+    best = (await best_times.find(db, ctx.brand))["brand"]["slots"]
     s = data["series"]
     return AnalyticsOut(
         days=days,
@@ -71,17 +70,24 @@ async def overview(
             )
             for t in data["top"]
         ],
-        best_times=[
+        best_times=[  # the brand's rated times; the Best times card reads /best-times
             {
                 "weekday": b["weekday"],
-                "day": DAYS[b["weekday"]],
+                "day": best_times.DAYS[b["weekday"]],
                 "hour": b["hour"],
-                "score": round(b["score"], 4),
                 "posts": b["posts"],
+                "vs_usual": b["vs_usual"],
+                "score": b["vs_usual"],  # kept for older clients
             }
             for b in best
         ],
     )
+
+
+@router.get("/brands/{brand_id}/best-times", response_model=BestTimesOut)
+async def best(db: AsyncSession = Depends(get_db), ctx: deps.BrandCtx = Depends(deps.brand_ctx)):
+    """When each channel's posts do better than its own usual, rated only on enough posts."""
+    return await best_times.find(db, ctx.brand)
 
 
 @router.post("/brands/{brand_id}/analytics/refresh")

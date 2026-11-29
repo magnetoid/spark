@@ -10,7 +10,6 @@ from sqlalchemy.orm import selectinload
 
 from spark.models import (
     Brand,
-    Metric,
     Post,
     PostStatus,
     PostTarget,
@@ -206,34 +205,3 @@ def unschedule(post: Post) -> None:
         if t.status in (PostStatus.scheduled, PostStatus.pending_approval, PostStatus.failed):
             t.status = PostStatus.draft
     post.status = PostStatus.draft
-
-
-async def best_times(db: AsyncSession, brand_id: int, top: int = 5) -> list[dict]:
-    """Rank (weekday, hour) by average engagement rate of past posts."""
-    brand = await db.get(Brand, brand_id)
-    zone = ZoneInfo(brand.timezone if brand else "UTC")
-    rows = await db.execute(
-        select(PostTarget.published_at, Metric)
-        .join(Metric, Metric.target_id == PostTarget.id)
-        .join(SocialAccount, SocialAccount.id == PostTarget.account_id)
-        .where(SocialAccount.brand_id == brand_id, PostTarget.published_at.is_not(None))
-    )
-    latest: dict[int, tuple[datetime, Metric]] = {}
-    for published_at, metric in rows:
-        cur = latest.get(metric.target_id)
-        if cur is None or as_utc(metric.captured_at) > as_utc(cur[1].captured_at):
-            latest[metric.target_id] = (published_at, metric)
-    buckets: dict[tuple[int, int], list[float]] = defaultdict(list)
-    for published_at, m in latest.values():
-        local = as_utc(published_at).astimezone(zone)
-        rate = m.engagements / m.impressions if m.impressions else float(m.engagements)
-        buckets[(local.weekday(), local.hour)].append(rate)
-    ranked = sorted(
-        (
-            {"weekday": d, "hour": h, "score": sum(v) / len(v), "posts": len(v)}
-            for (d, h), v in buckets.items()
-        ),
-        key=lambda r: r["score"],
-        reverse=True,
-    )
-    return ranked[:top]

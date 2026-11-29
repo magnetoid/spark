@@ -4,6 +4,18 @@ Changes that matter to people who run Spark. Dates are when the change reached `
 
 ## Unreleased
 
+### Best times, done honestly
+- **Analytics → Best times to post** now compares each channel with its own usual (the median
+  engagement rate of its posts in the last 90 days) instead of ranking raw rates across every
+  network. A weekday and hour is rated only once five posts went out then, a channel needs two
+  rated times before one is called better, and when no time is at least 10% above the usual
+  the card says so. Channels still learning are pointed at the brand's times.
+- The `best_posting_times` MCP tool (and so the Janus assistant and the weekly plan) reads the
+  same numbers, per channel and for the brand, with a note when nothing stands out.
+- The "Best times" column in What works is gone: it ranked times on two posts. `by_slot` stays
+  in the analytics API, and `best_times` there now lists the brand's rated times with
+  `vs_usual` (`score` carries the same value for older clients).
+
 ### Reply early
 - **Inbox**: comments on posts that went out in the last 24 hours come first in the open list,
   marked with how long ago the post went out, and "On new posts" shows only those. Today counts

@@ -571,24 +571,58 @@ async def get_analytics(
 
 @server.tool(annotations=READ)
 async def best_posting_times(ctx: Context, brand: BrandArg = None) -> dict:
-    """The weekday/hour slots (brand timezone) where past posts got the best engagement rate."""
-    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    """When each channel's posts did better than its own usual (last 90 days, brand timezone).
+    A time is rated only after five posts went out then; channels still learning can use the
+    brand's times. Timing moves results far less than what a post says, so treat this as a
+    tiebreaker, and say so when no time stands out."""
+    from spark.services import best_times
+
     async with _Session(ctx) as (db, user):
         b = await _brand(db, brand, user)
-        ranked = await scheduler.best_times(db, b.id)
-        return {
-            "brand": b.slug,
-            "timezone": b.timezone,
-            "slots": [
+        out = await best_times.find(db, b)
+
+        def slots(summary: dict) -> list[dict]:
+            return [
                 {
-                    "day": days[r["weekday"]],
-                    "hour": f"{r['hour']:02d}:00",
-                    "posts": r["posts"],
-                    "score": round(r["score"], 4),
+                    "day": best_times.DAYS[s["weekday"]],
+                    "hour": f"{s['hour']:02d}:00",
+                    "posts": s["posts"],
+                    "vs_usual": best_times.vs_usual_text(s["vs_usual"]),
                 }
-                for r in ranked
+                for s in summary["slots"]
+            ]
+
+        def note(summary: dict) -> str | None:
+            if summary["status"] == "learning":
+                return f"Not enough posts yet: a time needs {out['min_posts']} posts, and two times are needed to compare."
+            if not summary["clear"]:
+                return "No time stands out: the rated times do about the same."
+            return None
+
+        return {
+            "timezone": out["timezone"],
+            "how": (
+                f"Each channel against its own usual (the median engagement rate of its posts in "
+                f"the last {out['days']} days); a time stands out at {out['stands_out_pct']}% or "
+                f"more above it."
+            ),
+            "channels": [
+                {
+                    "channel": c["handle"],
+                    "platform": c["platform"],
+                    "status": c["status"],
+                    "posts": c["posts"],
+                    "best": slots(c),
+                    "note": note(c),
+                }
+                for c in out["channels"]
             ],
-            "note": None if ranked else "Not enough published posts with metrics yet.",
+            "brand": {
+                "slug": b.slug,
+                "status": out["brand"]["status"],
+                "best": slots(out["brand"]),
+                "note": note(out["brand"]),
+            },
         }
 
 

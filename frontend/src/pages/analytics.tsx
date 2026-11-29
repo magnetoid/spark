@@ -14,9 +14,9 @@ import { cn } from "@/lib/utils";
 import { FollowerGoals } from "@/features/goals/followers";
 import { WeeklyReview } from "@/features/goals/review";
 import { Winners } from "@/features/goals/winners";
+import { BestTimes } from "@/features/goals/best-times";
 
 const RANGES = [7, 30, 90];
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const TYPE_LABELS: Record<string, string> = { post: "Posts", carousel: "Carousels", reel: "Reels", story: "Stories", document: "Documents" };
 const SMALL_SAMPLE = 3; // below this a rate says little; shown, but marked
 type Analytics = NonNullable<ReturnType<typeof useAnalytics>["data"]>;
@@ -105,14 +105,10 @@ export function AnalyticsPage() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <h2 className="mb-2 mt-5 text-base font-semibold">Best times to post</h2>
-              {data.best_times.length === 0 ? <p className="text-sm text-ink-2">Not enough published posts with metrics yet.</p> : (
-                <ol className="space-y-1 text-sm">
-                  {data.best_times.map((b, i) => <li key={`${b.day}-${b.hour}`} className="flex items-center gap-3"><span className="w-4 text-ink-2 tnum">{i + 1}</span><span className="flex-1">{String(b.day)} at {String(b.hour).padStart(2, "0")}:00</span><span className="text-xs text-ink-2 tnum">{String(b.posts)} posts</span></li>)}
-                </ol>
-              )}
             </section>
           </div>
+
+          <BestTimes />
 
           <WhatWorks data={data} />
 
@@ -155,32 +151,16 @@ function MetricsNotice({ status }: { status: Analytics["metrics_status"] }) {
   );
 }
 
-/** Which formats, pillars and times did best, each with how many posts it rests on. */
+/** Which formats and pillars did best, each with how many posts it rests on. Times have their own card. */
 function WhatWorks({ data }: { data: Analytics }) {
-  const slots = data.by_slot.filter((s) => s.posts >= 2).sort((a, b) => b.engagement_rate_pct - a.engagement_rate_pct).slice(0, 5);
   if (data.by_type.length === 0 && data.by_pillar.length === 0) return null;
   return (
     <section className="rounded-card border border-line bg-surface p-5">
       <h2 className="text-base font-semibold">What works</h2>
-      <p className="mb-4 text-sm text-ink-2">Engagement rate by format, pillar and posting time. A rate from one or two posts is a hint, not a rule.</p>
-      <div className="grid gap-6 lg:grid-cols-3">
+      <p className="mb-4 text-sm text-ink-2">Engagement rate by format and pillar. A rate from one or two posts is a hint, not a rule.</p>
+      <div className="grid gap-6 lg:grid-cols-2">
         <BreakdownTable title="Format" rows={data.by_type} label={(k) => TYPE_LABELS[k] ?? k} />
         <BreakdownTable title="Pillar" rows={data.by_pillar} label={(k) => k} />
-        <div>
-          <h3 className="mb-2 text-sm font-medium">Best times</h3>
-          {slots.length === 0 ? <p className="text-sm text-ink-2">Needs at least two posts in the same hour on one channel.</p> : (
-            <ol className="space-y-1.5 text-sm">
-              {slots.map((s) => (
-                <li key={`${s.account_id}-${s.weekday}-${s.hour}`} className="flex items-center gap-2">
-                  <PlatformMark platform={s.platform} size={12} />
-                  <span className="flex-1">{WEEKDAYS[s.weekday]} {String(s.hour).padStart(2, "0")}:00</span>
-                  <span className="tnum">{s.engagement_rate_pct}%</span>
-                  <span className="w-14 text-right text-xs text-ink-2 tnum">{s.posts} posts</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
       </div>
     </section>
   );
