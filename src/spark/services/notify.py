@@ -18,7 +18,7 @@ from sqlalchemy.orm import selectinload
 
 from spark.config import get_settings
 from spark.models import Brand, Post, PostStatus, PostTarget, SocialAccount, User
-from spark.services import analytics, outbox
+from spark.services import analytics, outbox, this_week
 from spark.services.email import EmailSender, get_sender
 
 log = logging.getLogger(__name__)
@@ -288,6 +288,13 @@ async def weekly_digest(db: AsyncSession, sender: EmailSender | None = None, day
             )
             for t in data["top"][:3]
         ]
+        todo = "".join(
+            f'<div style="padding:10px 0;border-bottom:1px solid #eee">'
+            f'<a href="{html.escape(_base() + t["link"])}" style="color:#111;font-weight:600">'
+            f"{html.escape(t['text'])}</a>"
+            f'<div style="font-size:13px;color:#666">{html.escape(t["why"])}</div></div>'
+            for t in await this_week.picks(db, brand)
+        )
         body = (
             '<table style="width:100%;border-collapse:collapse;font-size:14px">'
             + "".join(
@@ -296,6 +303,11 @@ async def weekly_digest(db: AsyncSession, sender: EmailSender | None = None, day
                 for k, v in stats
             )
             + "</table>"
+            + (
+                f'<h2 style="font-size:15px;margin:20px 0 4px">To do this week</h2>{todo}'
+                if todo
+                else ""
+            )
             + (
                 f'<h2 style="font-size:15px;margin:20px 0 4px">Top posts</h2>{_rows(top)}'
                 if top

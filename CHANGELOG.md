@@ -4,6 +4,16 @@ Changes that matter to people who run Spark. Dates are when the change reached `
 
 ## Unreleased
 
+### To do this week, in the Monday digest
+- The weekly email now lists up to three things to do, after last week's numbers, each linked to the page
+  where you do it, in this order of importance: reconnect channels Spark can't publish to (or
+  soon won't), schedule the posts a weekly goal is still short of, plan a post for channels with
+  nothing planned, make more of a standout post nobody followed up on, answer comments on new
+  posts faster when under half got an answer within two hours, and post at the time that stands
+  out most for a channel. One pick per kind; the section is left out when nothing needs doing.
+- The week is the brand's own: where the digest arrives on Sunday evening, it looks at the week
+  ahead.
+
 ### Checks before publishing
 - **The composer now warns, without blocking,** about: images with no alt text (once for the
   post, with a "+ Alt" button on each image to write it there, by hand or with AI); more
