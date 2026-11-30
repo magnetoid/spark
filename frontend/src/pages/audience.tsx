@@ -87,7 +87,7 @@ function ContactsTab() {
                   <td className="px-4 py-2">{[c.first_name, c.last_name].filter(Boolean).join(" ")}</td>
                   <td className="px-4 py-2 text-ink-2">{c.lists.map((id) => lists.find((l) => l.id === id)?.name).filter(Boolean).join(", ")}</td>
                   <td className="px-4 py-2">{c.subscribed ? <span className="text-st-published">subscribed</span> : <span className="text-ink-2">unsubscribed</span>}</td>
-                  <td className="px-4 py-2 text-ink-2">{c.source}</td>
+                  <td className="max-w-64 px-4 py-2 text-ink-2"><ContactSource c={c} /></td>
                   <td className="px-2 py-1 text-right">{canEdit && <Button variant="ghost" size="icon" className="size-8 text-ink-2" aria-label="Delete contact" onClick={() => confirm(`Delete ${c.email}?`) && remove.mutate(c.id)}><Trash2 className="size-4" /></Button>}</td>
                 </tr>
               ))}
@@ -249,5 +249,20 @@ function EmailEditor({ id, onClose }: { id: number | null; onClose: () => void }
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+const LEAD_FROM: Record<string, string> = { bio: "Bio page", comment: "Comment", dm: "Message", review: "Review", mention: "Mention" };
+
+/** Where a contact came from; for a lead, the post it came from too. */
+function ContactSource({ c }: { c: { source: string; source_kind?: string | null; source_post?: { handle: string; platform: string; text: string; url: string | null } | null } }) {
+  if (!c.source_kind) return <>{c.source}</>;
+  const kind = LEAD_FROM[c.source_kind] ?? c.source_kind;
+  const p = c.source_post;
+  if (!p) return <span>{kind}</span>;
+  return (
+    <span className="block truncate" title={`${kind}, from the post on ${p.handle}: ${p.text}`}>
+      {kind} · {p.url ? <a href={p.url} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-ink">post on {p.handle}</a> : <>post on {p.handle}</>}
+    </span>
   );
 }

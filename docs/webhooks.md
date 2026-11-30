@@ -114,6 +114,7 @@ never retried and does not count toward switching the webhook off.
 | `channel.reconnect_needed` | A channel stopped working and needs reconnecting |
 | `channel.expiring` | A channel's access runs out soon (7, 3 and 1 days before) |
 | `channel.recovered` | A channel works again |
+| `lead.captured` | A new contact came in from social: the bio page or the inbox |
 
 ### Post events
 
@@ -218,3 +219,25 @@ All routes need a workspace owner (session or `Bearer spk_…` token) under `/ap
 | `DELETE /webhooks/{id}` | Deletes it and its delivery log |
 | `POST /webhooks/{id}/test` | Sends the test event and returns the delivery |
 | `GET /webhooks/{id}/deliveries` | The last 50 deliveries |
+
+### Lead events
+
+`lead.captured` is sent once per new contact that came in from social: someone signed up on the
+bio page, or someone in the team added a commenter or a sender from the inbox. A contact that
+already existed is not a new lead. `source` is `bio`, `comment`, `dm`, `review` or `mention`;
+`post` is the published post the lead came from, or `null` when Spark does not know it.
+
+```json
+{
+  "contact": {"id": 42, "email": "dana@example.com", "name": "Dana Kim"},
+  "source": "bio",
+  "post": {
+    "post_id": 123,
+    "target_id": 456,
+    "handle": "acme",
+    "platform": "instagram",
+    "text": "First 120 characters of the post",
+    "url": "https://www.instagram.com/p/…"
+  }
+}
+```

@@ -425,6 +425,9 @@ async def overview(db: AsyncSession, brand_id: int, days: int = 30) -> dict:
         .join(ShortLink, ShortLink.id == LinkClick.link_id)
         .where(ShortLink.brand_id == brand_id, LinkClick.clicked_at >= since)
     )
+    from spark.services.leads import counts as lead_counts  # leads → review → analytics
+
+    leads = await lead_counts(db, brand_id, since)
     engagements = sum(m.engagements for m, _t, _a in rows)
     days_axis = [(since + timedelta(days=i + 1)).date().isoformat() for i in range(days)]
     return {
@@ -438,6 +441,7 @@ async def overview(db: AsyncSession, brand_id: int, days: int = 30) -> dict:
         "failed": failed or 0,
         "followers": followers or 0,
         "link_clicks": link_clicks or 0,
+        "leads": leads["total"],
         "by_platform": dict(by_platform),
         "by_type": _group(rows, lambda m, t, a: t.post_type or "post"),
         "by_pillar": _group(
@@ -451,7 +455,14 @@ async def overview(db: AsyncSession, brand_id: int, days: int = 30) -> dict:
             "engagements": [by_day[d]["engagements"] for d in days_axis],
         },
         "top": [
-            {"target": t, "account": a, "metric": m, "engagements": e} for e, t, a, m in top[:10]
+            {
+                "target": t,
+                "account": a,
+                "metric": m,
+                "engagements": e,
+                "leads": leads["by_target"].get(t.id, 0),
+            }
+            for e, t, a, m in top[:10]
         ],
     }
 

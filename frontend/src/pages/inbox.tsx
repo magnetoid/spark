@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useMembers } from "@/features/collab/api";
+import { AddLeadButton } from "@/features/inbox/add-lead";
 import {
   INTENT_LABEL, KIND_LABEL, useAssignItem, useDiscardDraft, useInboxItem, useInboxItems, useLikeItem, useReplyItem, useReplyScore, useSavedReplies, useSetItemStatus, useSuggestReplies,
   useSyncInbox, type InboxFilters, type InboxItem, type ReplyScore,
@@ -232,6 +233,7 @@ function ThreadPane({ id, onClose }: { id: number; onClose: () => void }) {
               <SelectTrigger className="h-7 w-32 text-xs" aria-label="Assign to"><SelectValue placeholder="Assign" /></SelectTrigger>
               <SelectContent><SelectItem value="none">Unassigned</SelectItem>{members.map((m) => <SelectItem key={m.user_id} value={String(m.user_id)}>{m.name}</SelectItem>)}</SelectContent>
             </Select>
+            {it.direction === "incoming" && <AddLeadButton brandId={brand.id} item={it} texts={thread.filter((m) => m.direction === "incoming").map((m) => m.text)} />}
             {it.status === "open" ? <Button size="sm" variant="outline" onClick={() => status.mutate({ id: it.id, status: "resolved" })}><Check className="size-4" />Resolve</Button>
               : <Button size="sm" variant="ghost" onClick={() => status.mutate({ id: it.id, status: "open" })}><ArchiveRestore className="size-4" />Reopen</Button>}
           </>

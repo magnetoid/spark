@@ -25,6 +25,8 @@ from spark.api.schemas import (
     InboxThreadOut,
     ItemLikeIn,
     ItemReplyIn,
+    LeadIn,
+    LeadOut,
     ReplyScoreOut,
     SavedReplyIn,
     SavedReplyOut,
@@ -35,8 +37,9 @@ from spark.db import get_db
 from spark.models import InboxItem, InboxRule, SavedReply, SocialAccount, User
 from spark.platforms.base import PlatformError
 from spark.platforms.zernio import ZernioAdapter
-from spark.services import access, activity, events, reply_early
+from spark.services import access, activity, events, leads, reply_early
 from spark.services import ai as ai_svc
+from spark.services import contacts as contacts_svc
 from spark.services import inbox as svc
 from spark.services.publisher import as_utc
 
@@ -253,6 +256,45 @@ async def discard_draft(
     await db.commit()
     await events.publish("inbox", ctx.brand.id)
     return Response(status_code=204)
+
+
+@router.post(
+    "/items/{item_id}/contact",
+    response_model=LeadOut,
+    status_code=201,
+    responses={200: {"model": LeadOut, "description": "Already a contact; nothing changed"}},
+)
+async def add_to_contacts(
+    item_id: int,
+    body: LeadIn,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    ctx: deps.BrandCtx = Depends(deps.editor_brand),
+):
+    """Add the person behind a comment or message to contacts, as a lead from that post."""
+    from spark.api.routes.audience import _contact
+
+    it = await _item(db, ctx, item_id)
+    lists = await contacts_svc.lists_for(db, ctx.brand, body.list_ids)
+    c, created = await leads.capture(
+        db,
+        ctx.brand,
+        str(body.email),
+        first=body.first_name or "",
+        last=body.last_name or "",
+        kind=it.kind if it.kind in leads.KINDS else "comment",
+        target=await leads.target_for_item(db, it),
+        lists=lists,
+    )
+    if c is None:
+        raise ApiError(422, "bad_email", "That is not an email address")
+    if created:
+        activity.record(db, ctx.brand.id, ctx.user, "added", "contact", c.id, c.email)
+    await db.commit()
+    await db.refresh(c, ["lists"])
+    if not created:
+        response.status_code = 200
+    return LeadOut(created=created, contact=_contact(c, await leads.source_posts(db, [c])))
 
 
 @router.post("/items/{item_id}/assign", response_model=InboxItemOut)

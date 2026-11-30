@@ -53,7 +53,17 @@ def mark_for_target(text: str | None, target_id: int | None) -> str | None:
         return text
     base = re.escape(get_settings().base_url.rstrip("/"))
     pattern = re.compile(base + r"/l/([A-Za-z0-9][A-Za-z0-9_-]{1,63})(?![A-Za-z0-9_/-])")
-    return pattern.sub(lambda m: f"{m.group(0)}/{target_id}", text)
+    text = pattern.sub(lambda m: f"{m.group(0)}/{target_id}", text)
+    # links to the brand's bio page carry the post too, so a sign-up there is a lead from it
+    bio = re.compile(base + r"/b/[A-Za-z0-9][A-Za-z0-9_-]*(\?[^\s#]*)?(?![A-Za-z0-9_/?-])")
+
+    def to_bio(m: re.Match) -> str:
+        query = m.group(1) or ""
+        if re.search(r"[?&]p=", query):
+            return m.group(0)
+        return f"{m.group(0)}{'&' if query else '?'}p={target_id}"
+
+    return bio.sub(to_bio, text)
 
 
 def short_url(link: ShortLink) -> str:

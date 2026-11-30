@@ -283,6 +283,7 @@ CONNECTORS: tuple[Connector, ...] = (
             Field(
                 "chat_on_reply_now", "The first comment on a post from the last 24 hours", "bool"
             ),
+            Field("chat_on_lead", "New leads from the bio page or the inbox", "bool"),
         ),
         tags=("Notifications",),
     ),

@@ -37,6 +37,11 @@ class Contact(TimestampMixin, Base):
     tags: Mapped[list] = mapped_column(JSON, default=list)
     subscribed: Mapped[bool] = mapped_column(Boolean, default=True)
     unsubscribe_token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    # a lead: the published post it came from, and how (bio | comment | dm | review | mention)
+    source_target_id: Mapped[int | None] = mapped_column(
+        ForeignKey("post_targets.id", ondelete="SET NULL"), index=True
+    )
+    source_kind: Mapped[str | None] = mapped_column(String(16))
 
     lists: Mapped[list["ContactList"]] = relationship(
         secondary=list_members, back_populates="contacts", lazy="selectin"

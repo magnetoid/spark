@@ -9,11 +9,11 @@ export type ReportOut = S["ReportOut"];
 export type ReportData = {
   period: { start: string; end: string; days: number };
   generated_at: string;
-  // seen, reach, views, saves and link_clicks: reports made before November 2026 lack them
-  totals: { published: number; impressions: number; likes: number; comments: number; shares: number; clicks: number; engagements: number; engagement_rate_pct: number; seen?: number; reach?: number | null; views?: number | null; saves?: number | null; link_clicks?: number };
+  // seen, reach, views, saves, link_clicks and leads: older reports lack them
+  totals: { published: number; impressions: number; likes: number; comments: number; shares: number; clicks: number; engagements: number; engagement_rate_pct: number; seen?: number; reach?: number | null; views?: number | null; saves?: number | null; link_clicks?: number; leads?: number };
   channels: { account_id: number; platform: string; handle: string; posts: number; impressions: number; seen?: number; engagements: number; engagement_rate_pct: number }[];
   series: { day: string; impressions: number; engagements: number; posts: number }[];
-  top_posts: { post_id: number; content: string; platform: string; handle: string; published_at: string; url: string | null; impressions: number; seen?: number; engagements: number; link_clicks?: number }[];
+  top_posts: { post_id: number; content: string; platform: string; handle: string; published_at: string; url: string | null; impressions: number; seen?: number; engagements: number; link_clicks?: number; leads?: number }[];
   pillars: { name: string; color: string; target_share: number; posts: number; share_pct: number }[];
   compare: Record<string, { current: number; previous: number; pct: number | null }>;
   followers: { start: number; end: number; delta: number; series: { day: string; followers: number }[]; by_channel?: { account_id: number; platform: string; handle: string; start: number; end: number; delta: number }[] };

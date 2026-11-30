@@ -1036,6 +1036,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand_id}/inbox/items/{item_id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add To Contacts
+         * @description Add the person behind a comment or message to contacts, as a lead from that post.
+         */
+        post: operations["add_to_contacts_brands__brand_id__inbox_items__item_id__contact_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand_id}/inbox/items/{item_id}/draft": {
         parameters: {
             query?: never;
@@ -2933,6 +2953,12 @@ export interface components {
             history: components["schemas"]["HistoryPoint"][];
             /** Impressions */
             impressions: number;
+            /**
+             * Leads
+             * @description Contacts that came in from social in the range
+             * @default 0
+             */
+            leads: number;
             /** Link Clicks */
             link_clicks: number;
             /** Link Clicks Series */
@@ -3689,6 +3715,13 @@ export interface components {
             lists: number[];
             /** Source */
             source: string;
+            /**
+             * Source Kind
+             * @description How a lead came in: bio, comment, dm, review or mention
+             */
+            source_kind?: string | null;
+            /** @description The published post a lead came from */
+            source_post?: components["schemas"]["LeadPost"] | null;
             /** Subscribed */
             subscribed: boolean;
         };
@@ -4459,6 +4492,47 @@ export interface components {
             saved_reply_id?: number | null;
             /** Text */
             text: string;
+        };
+        /** LeadIn */
+        LeadIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** First Name */
+            first_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+            /**
+             * List Ids
+             * @default []
+             */
+            list_ids: number[];
+        };
+        /** LeadOut */
+        LeadOut: {
+            contact: components["schemas"]["ContactOut"];
+            /**
+             * Created
+             * @description False when the email was already a contact
+             */
+            created: boolean;
+        };
+        /** LeadPost */
+        LeadPost: {
+            /** Handle */
+            handle: string;
+            /** Platform */
+            platform: string;
+            /** Post Id */
+            post_id: number;
+            /** Target Id */
+            target_id: number;
+            /** Text */
+            text: string;
+            /** Url */
+            url: string | null;
         };
         /** LinkIn */
         LinkIn: {
@@ -6045,6 +6119,11 @@ export interface components {
             handle: string;
             /** Impressions */
             impressions: number;
+            /**
+             * Leads
+             * @default 0
+             */
+            leads: number;
             /** Platform */
             platform: string;
             /** Post Id */
@@ -8990,6 +9069,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_to_contacts_brands__brand_id__inbox_items__item_id__contact_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadIn"];
+            };
+        };
+        responses: {
+            /** @description Already a contact; nothing changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"];
                 };
             };
             /** @description Validation Error */

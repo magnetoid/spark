@@ -154,6 +154,7 @@ function ReportView({ title, brandName, d, s }: { title: string; brandName: stri
         <Kpi label="Engagements" value={d.totals.engagements} cmp={d.compare.engagements} />
         <Kpi label="Engagement rate" value={d.totals.engagement_rate_pct} suffix="%" />
         {d.totals.link_clicks !== undefined && <Kpi label="Link clicks" value={d.totals.link_clicks} cmp={d.compare.link_clicks} />}
+        {Boolean(d.totals.leads || d.compare.leads?.previous) && <Kpi label="Leads" value={d.totals.leads ?? 0} cmp={d.compare.leads} />}
         <Kpi label="Followers" value={d.followers.end} delta={d.followers.delta} />
       </section>
       <p className="mb-8 text-xs text-ink-2">{wide.length > 0 && <>{wide.join(" · ")}, where the networks report them. </>}Seen counts impressions, or views, or reach, whichever the network reports.</p>
@@ -224,7 +225,7 @@ function ReportView({ title, brandName, d, s }: { title: string; brandName: stri
               <li key={p.post_id} className="flex items-start gap-3 px-4 py-2.5 text-sm">
                 <span className="w-5 pt-0.5 text-ink-2 tnum">{i + 1}.</span>
                 <div className="min-w-0 flex-1"><p className="line-clamp-2">{p.content}</p><p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-2"><PlatformMark platform={p.platform} size={11} />{p.handle} · {fmtDay(p.published_at.slice(0, 10), { day: "numeric", month: "short" })}{p.url && <a href={p.url} target="_blank" rel="noopener" className="underline print:hidden">open</a>}</p></div>
-                <div className="shrink-0 text-right text-xs text-ink-2"><div className="text-sm font-medium text-ink tnum">{fmt(p.engagements)}</div>engagements · {fmt(p.seen ?? p.impressions)} seen{p.link_clicks ? ` · ${fmt(p.link_clicks)} clicks` : ""}</div>
+                <div className="shrink-0 text-right text-xs text-ink-2"><div className="text-sm font-medium text-ink tnum">{fmt(p.engagements)}</div>engagements · {fmt(p.seen ?? p.impressions)} seen{p.link_clicks ? ` · ${fmt(p.link_clicks)} clicks` : ""}{p.leads ? ` · ${fmt(p.leads)} ${p.leads === 1 ? "lead" : "leads"}` : ""}</div>
               </li>
             ))}
           </ol>

@@ -662,6 +662,12 @@
             "title": "Impressions",
             "type": "integer"
           },
+          "leads": {
+            "default": 0,
+            "description": "Contacts that came in from social in the range",
+            "title": "Leads",
+            "type": "integer"
+          },
           "link_clicks": {
             "title": "Link Clicks",
             "type": "integer"
@@ -2932,6 +2938,29 @@
           "source": {
             "title": "Source",
             "type": "string"
+          },
+          "source_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How a lead came in: bio, comment, dm, review or mention",
+            "title": "Source Kind"
+          },
+          "source_post": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeadPost"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The published post a lead came from"
           },
           "subscribed": {
             "title": "Subscribed",
@@ -5418,6 +5447,115 @@
           "text"
         ],
         "title": "ItemReplyIn",
+        "type": "object"
+      },
+      "LeadIn": {
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "list_ids": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "List Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "LeadIn",
+        "type": "object"
+      },
+      "LeadOut": {
+        "properties": {
+          "contact": {
+            "$ref": "#/components/schemas/ContactOut"
+          },
+          "created": {
+            "description": "False when the email was already a contact",
+            "title": "Created",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "created",
+          "contact"
+        ],
+        "title": "LeadOut",
+        "type": "object"
+      },
+      "LeadPost": {
+        "properties": {
+          "handle": {
+            "title": "Handle",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "post_id": {
+            "title": "Post Id",
+            "type": "integer"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "post_id",
+          "target_id",
+          "handle",
+          "platform",
+          "text",
+          "url"
+        ],
+        "title": "LeadPost",
         "type": "object"
       },
       "LinkIn": {
@@ -10075,6 +10213,11 @@
           },
           "impressions": {
             "title": "Impressions",
+            "type": "integer"
+          },
+          "leads": {
+            "default": 0,
+            "title": "Leads",
             "type": "integer"
           },
           "platform": {
@@ -15221,6 +15364,78 @@
           }
         },
         "summary": "Assign",
+        "tags": [
+          "inbox"
+        ]
+      }
+    },
+    "/brands/{brand_id}/inbox/items/{item_id}/contact": {
+      "post": {
+        "description": "Add the person behind a comment or message to contacts, as a lead from that post.",
+        "operationId": "add_to_contacts_brands__brand_id__inbox_items__item_id__contact_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "title": "Item Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "brand_id",
+            "required": true,
+            "schema": {
+              "title": "Brand Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadOut"
+                }
+              }
+            },
+            "description": "Already a contact; nothing changed"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add To Contacts",
         "tags": [
           "inbox"
         ]

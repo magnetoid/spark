@@ -22,7 +22,7 @@ from spark.models import (
     ShortLink,
     SocialAccount,
 )
-from spark.security import token
+from spark.services import leads
 from spark.services.links import is_bot, set_utm
 from spark.services.publisher import as_utc
 from spark.web.deps import templates
@@ -131,14 +131,31 @@ async def _bio(db: AsyncSession, slug: str):
 
 
 @router.get("/b/{slug}")
-async def bio_page(slug: str, request: Request, db: AsyncSession = Depends(get_db)):
+async def bio_page(
+    slug: str,
+    request: Request,
+    p: str | None = None,
+    utm_source: str | None = None,
+    utm_content: str | None = None,
+    db: AsyncSession = Depends(get_db),
+):
     brand, page, avatar = await _bio(db, slug)
     if not page:
         return HTMLResponse("<h1>Page not found</h1>", 404)
+    # the post the visitor came from, carried into the sign-up form
+    target = await leads.target_from_marker(db, brand, p, utm_source, utm_content)
     page.views += 1
     await db.commit()
     return templates.TemplateResponse(
-        request, "public/bio.html", {"brand": brand, "page": page, "avatar": avatar, "done": False}
+        request,
+        "public/bio.html",
+        {
+            "brand": brand,
+            "page": page,
+            "avatar": avatar,
+            "done": False,
+            "marker": target.id if target else None,
+        },
     )
 
 
@@ -148,31 +165,24 @@ async def bio_subscribe(
     request: Request,
     email: str = Form(...),
     name: str = Form(""),
+    p: str = Form(""),
     db: AsyncSession = Depends(get_db),
 ):
     brand, page, avatar = await _bio(db, slug)
     if not page or not page.capture_email:
         return HTMLResponse("<h1>Not found</h1>", 404)
-    email = email.strip().lower()
-    if "@" in email:
-        contact = await db.scalar(
-            select(Contact).where(Contact.brand_id == brand.id, Contact.email == email)
-        )
-        if contact is None:
-            contact = Contact(
-                brand_id=brand.id,
-                email=email,
-                first_name=name.strip() or None,
-                source="bio",
-                unsubscribe_token=token(16),
-            )
-            db.add(contact)
-            await db.flush()
+    clist = await db.get(ContactList, page.capture_list_id) if page.capture_list_id else None
+    contact, _new = await leads.capture(
+        db,
+        brand,
+        email,
+        first=name,
+        kind="bio",
+        target=await leads.target_from_marker(db, brand, p),
+        lists=[clist] if clist and clist.brand_id == brand.id else [],
+    )
+    if contact is not None:
         contact.subscribed = True
-        if page.capture_list_id:
-            clist = await db.get(ContactList, page.capture_list_id)
-            if clist and clist not in contact.lists:
-                contact.lists.append(clist)
         await db.commit()
     return templates.TemplateResponse(
         request, "public/bio.html", {"brand": brand, "page": page, "avatar": avatar, "done": True}

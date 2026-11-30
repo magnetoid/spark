@@ -54,6 +54,9 @@ async def _period(db: AsyncSession, brand: Brand, start: date, end: date) -> dic
     # Empty when no post in the period has the number; the networks report these unevenly
     wide: dict[str, int | None] = dict(reach=None, views=None, saves=None)
     link_clicks = await _link_clicks(db, brand, since, until)
+    from spark.services.leads import counts as lead_counts  # leads → review → reports
+
+    leads = await lead_counts(db, brand.id, since, until)
     by_channel: dict[int, dict] = {}
     by_day: dict[str, dict] = defaultdict(lambda: dict(impressions=0, engagements=0, posts=0))
     by_pillar: dict[int | None, int] = defaultdict(int)
@@ -99,6 +102,7 @@ async def _period(db: AsyncSession, brand: Brand, start: date, end: date) -> dic
                 "seen": m.seen,
                 "engagements": m.engagements,
                 "link_clicks": link_clicks["by_target"].get(t.id, 0),
+                "leads": leads["by_target"].get(t.id, 0),
             }
         )
     published = (
@@ -119,6 +123,7 @@ async def _period(db: AsyncSession, brand: Brand, start: date, end: date) -> dic
     totals["published"] = published
     totals.update(wide)
     totals["link_clicks"] = link_clicks["total"]
+    totals["leads"] = leads["total"]
     totals["engagement_rate_pct"] = rate(totals["engagements"], totals["seen"])
     days = []
     d = start
@@ -297,7 +302,15 @@ async def build(db: AsyncSession, brand: Brand, start: date, end: date) -> dict:
             "previous": prev["totals"][k],
             "pct": _pct(cur["totals"][k], prev["totals"][k]) if prev["totals"][k] else None,
         }
-        for k in ("published", "impressions", "seen", "engagements", "clicks", "link_clicks")
+        for k in (
+            "published",
+            "impressions",
+            "seen",
+            "engagements",
+            "clicks",
+            "link_clicks",
+            "leads",
+        )
     }
     pillars = {
         p.id: {"name": p.name, "color": p.color, "target_share": p.target_share}

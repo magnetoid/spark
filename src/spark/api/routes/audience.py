@@ -22,7 +22,7 @@ from spark.api.schemas import (
 from spark.db import get_db
 from spark.models import Contact, ContactList, EmailCampaign, EmailSend
 from spark.services import contacts as svc
-from spark.services import jobs
+from spark.services import jobs, leads
 from spark.services.ai import AIUnavailable, ContentAI
 from spark.services.publisher import as_utc
 
@@ -30,7 +30,7 @@ router = APIRouter(tags=["audience"])
 B = "/brands/{brand_id}"
 
 
-def _contact(c: Contact) -> ContactOut:
+def _contact(c: Contact, posts: dict[int, dict] | None = None) -> ContactOut:
     return ContactOut(
         id=c.id,
         email=c.email,
@@ -40,6 +40,8 @@ def _contact(c: Contact) -> ContactOut:
         subscribed=c.subscribed,
         lists=[lst.id for lst in c.lists],
         created_at=as_utc(c.created_at) if c.created_at else None,
+        source_kind=c.source_kind,
+        source_post=(posts or {}).get(c.source_target_id) if c.source_target_id else None,
     )
 
 
@@ -53,7 +55,8 @@ async def list_contacts(
     offset: int = 0,
 ):
     rows, total, subscribed = await svc.search(db, ctx.brand, q, list_id, limit, offset)
-    return ContactPage(items=[_contact(c) for c in rows], total=total, subscribed=subscribed)
+    posts = await leads.source_posts(db, rows)
+    return ContactPage(items=[_contact(c, posts) for c in rows], total=total, subscribed=subscribed)
 
 
 @router.post(B + "/contacts", response_model=ContactOut, status_code=201)

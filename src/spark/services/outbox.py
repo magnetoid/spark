@@ -42,6 +42,14 @@ EVENTS = {
     "channel.reconnect_needed": "A channel stopped working and needs reconnecting",
     "channel.expiring": "A channel's access runs out soon (7, 3 and 1 days before)",
     "channel.recovered": "A channel works again",
+    "lead.captured": "A new contact came in from social: the bio page or the inbox",
+}
+LEAD_FROM = {
+    "bio": "the bio page",
+    "comment": "a comment",
+    "dm": "a message",
+    "review": "a review",
+    "mention": "a mention",
 }
 FRESH = timedelta(hours=24)  # older inbox items are history being imported, not news
 KEEP = timedelta(days=7)
@@ -51,6 +59,7 @@ CHAT_SWITCH = {  # event → the switch in the Chat notifications connector; oth
     "post.published": "chat_on_published",
     "inbox.review": "chat_on_review",
     "inbox.reply_now": "chat_on_reply_now",
+    "lead.captured": "chat_on_lead",
     "channel.reconnect_needed": "chat_on_channel",
     "channel.expiring": "chat_on_channel",
     "channel.recovered": "chat_on_channel",
@@ -196,6 +205,12 @@ def describe(event: str, data: dict, brand_name: str) -> tuple[str, str, str] | 
             f"{_base()}/inbox?fresh=1",
             "Reply in Spark",
         )
+    if event == "lead.captured":
+        c = data.get("contact") or {}
+        who = f"{c['name']} ({c.get('email')})" if c.get("name") else c.get("email")
+        came = LEAD_FROM.get(data.get("source") or "", "social")
+        via = f", via {_quote(post.get('text'), 120)} on {post.get('handle')}" if post else ""
+        return (f"{head}New lead: {who}, from {came}{via}.", f"{_base()}/audience", "Open contacts")
     if event == "inbox.review":
         stars = f"{item['rating']}/5 " if item.get("rating") is not None else ""
         return (

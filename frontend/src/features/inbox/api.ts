@@ -45,6 +45,9 @@ export const useDiscardDraft = (b: number) => useAction(async (id: number) =>
   unwrap(await api.DELETE("/brands/{brand_id}/inbox/items/{item_id}/draft", ip(b, id))), KEYS(b), "Prepared reply discarded");
 export const useLikeItem = (b: number) => useAction(async ({ id, liked }: { id: number; liked: boolean }) =>
   unwrap(await api.POST("/brands/{brand_id}/inbox/items/{item_id}/like", { ...ip(b, id), body: { liked } })), [], (r) => (r as { liked: boolean }).liked ? "Liked" : "Like removed");
+export const useAddLead = (b: number) => useAction(async ({ id, body }: { id: number; body: S["LeadIn"] }) =>
+  unwrap(await api.POST("/brands/{brand_id}/inbox/items/{item_id}/contact", { ...ip(b, id), body })), [["contacts", b]],
+  (r) => r.created ? `${r.contact.email} added to contacts` : `${r.contact.email} is already a contact`);
 export const useSyncInbox = (b: number) => useAction(async () => unwrap(await api.POST("/brands/{brand_id}/inbox/sync", bp(b))), KEYS(b),
   (r) => r.errors.length ? `Synced with ${r.errors.length} ${r.errors.length === 1 ? "problem" : "problems"}: ${r.errors[0]}` : `${r.new} new, ${r.updated} refreshed`);
 

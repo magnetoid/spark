@@ -52,9 +52,10 @@ export function AnalyticsPage() {
                 <div className="display text-4xl font-semibold tnum leading-none">{fmt(data.engagements)} <Delta pct={data.change_pct.engagements} /></div>
                 <div className="mt-1 text-sm text-ink-2">{fmt(data.impressions)} impressions <Delta pct={data.change_pct.impressions} />{data.views !== null && data.views !== undefined && <> · {fmt(data.views)} views</>}{data.reach !== null && data.reach !== undefined && <> · {fmt(data.reach)} reach</>}{data.saves !== null && data.saves !== undefined && <> · {fmt(data.saves)} saves</>} · {data.engagement_rate_pct}% rate</div>
               </div>
-              <dl className="grid grid-cols-3 gap-6 text-sm">
+              <dl className="grid grid-cols-2 gap-6 text-sm sm:grid-cols-4">
                 <Stat label="Published" value={data.published} />
                 <Stat label="Link clicks" value={data.link_clicks} />
+                <Stat label="Leads" value={data.leads ?? 0} />
                 <Stat label="Followers" value={data.followers} />
               </dl>
             </div>
@@ -124,7 +125,7 @@ export function AnalyticsPage() {
                       <p className="line-clamp-2">{t.text || "(media only)"}</p>
                       <div className="mt-0.5 text-xs text-ink-2">{t.handle}{t.published_at && ` · ${fmtDay(zonedDateKey(t.published_at, brand.timezone), { day: "numeric", month: "short" })}`}{t.url && <> · <a href={t.url} target="_blank" rel="noopener" className="underline">View</a></>}</div>
                     </div>
-                    <div className="text-right tnum"><div className="font-medium">{fmt(t.engagements)}</div><div className="text-xs text-ink-2">{fmt(t.impressions)} impr.</div></div>
+                    <div className="text-right tnum"><div className="font-medium">{fmt(t.engagements)}</div><div className="text-xs text-ink-2">{fmt(t.impressions)} impr.{t.leads ? ` · ${fmt(t.leads)} ${t.leads === 1 ? "lead" : "leads"}` : ""}</div></div>
                   </li>
                 ))}
               </ol>

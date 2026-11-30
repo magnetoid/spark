@@ -33,6 +33,7 @@ async def overview(
         engagements=data["engagements"],
         engagement_rate_pct=round(data["engagement_rate"], 2),
         link_clicks=data["link_clicks"],
+        leads=data["leads"],
         totals=data["totals"],
         reach=data["reach"],
         views=data["views"],
@@ -67,6 +68,7 @@ async def overview(
                 text=(t["target"].post.content if t["target"].post else "")[:280],
                 url=t["target"].remote_url,
                 published_at=as_utc(t["target"].published_at) if t["target"].published_at else None,
+                leads=t["leads"],
             )
             for t in data["top"]
         ],

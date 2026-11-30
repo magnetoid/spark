@@ -75,6 +75,7 @@ class Settings(BaseSettings):
     chat_on_published: bool = False
     chat_on_channel: bool = True
     chat_on_reply_now: bool = True
+    chat_on_lead: bool = True
 
     # Publishing
     publish_max_attempts: int = 3

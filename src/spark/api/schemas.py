@@ -778,6 +778,7 @@ class TopPost(BaseModel):
     text: str
     url: str | None
     published_at: datetime | None
+    leads: int = 0
 
 
 class Breakdown(BaseModel):
@@ -857,6 +858,7 @@ class AnalyticsOut(BaseModel):
     engagements: int
     engagement_rate_pct: float
     link_clicks: int
+    leads: int = Field(0, description="Contacts that came in from social in the range")
     totals: dict[str, int]
     change_pct: dict[str, float | None]
     by_platform: dict[str, dict[str, int]]
@@ -1028,6 +1030,15 @@ class ContactIn(BaseModel):
     list_ids: list[int] = []
 
 
+class LeadPost(BaseModel):
+    post_id: int
+    target_id: int
+    handle: str
+    platform: str
+    text: str
+    url: str | None
+
+
 class ContactOut(Out):
     id: int
     email: str
@@ -1037,6 +1048,22 @@ class ContactOut(Out):
     subscribed: bool
     lists: list[int]
     created_at: datetime | None
+    source_kind: str | None = Field(
+        None, description="How a lead came in: bio, comment, dm, review or mention"
+    )
+    source_post: LeadPost | None = Field(None, description="The published post a lead came from")
+
+
+class LeadIn(BaseModel):
+    email: EmailStr
+    first_name: str | None = Field(None, max_length=120)
+    last_name: str | None = Field(None, max_length=120)
+    list_ids: list[int] = []
+
+
+class LeadOut(BaseModel):
+    created: bool = Field(description="False when the email was already a contact")
+    contact: ContactOut
 
 
 class ContactPage(BaseModel):

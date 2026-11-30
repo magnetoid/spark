@@ -4,6 +4,22 @@ Changes that matter to people who run Spark. Dates are when the change reached `
 
 ## Unreleased
 
+### Leads from posts
+- **A contact now remembers the post it came from.** Contacts gain `source_kind` (bio, comment,
+  dm, review or mention) and `source_post`; Audience → Contacts shows "Comment · post on acme"
+  with a link to the post.
+- **Inbox → Add to contacts** on any incoming comment or message. The email is filled in when
+  the person wrote one in the thread; networks don't share addresses, so otherwise ask first.
+- **The bio page knows which post a visitor came from.** Links to `/b/<brand>` in published posts
+  now carry `?p=<id>`, and a Spark short link to the bio page carries the post on its way; a
+  sign-up there is a lead from that post. A person who was already a contact keeps their first
+  source.
+- **`lead.captured`** goes to webhooks and, when `SPARK_CHAT_ON_LEAD` is on (it is by default), to
+  chat, once per new lead.
+- **Analytics** shows leads in the range next to link clicks, and top posts show their leads.
+  Reports count leads too (from now on; older reports don't have them) and show the number when
+  there were any.
+
 ### To do this week, in the Monday digest
 - The weekly email now lists up to three things to do, after last week's numbers, each linked to the page
   where you do it, in this order of importance: reconnect channels Spark can't publish to (or
