@@ -536,6 +536,20 @@ class ZernioAdapter(PlatformAdapter):
             )
         ).json()
 
+    async def private_reply(
+        self, post_id: str, comment_id: str, account_id: str, message: str, key: str
+    ) -> dict:
+        """One private message in answer to a comment (Instagram, Facebook): one per comment,
+        within 7 days of it. `key` makes a repeat of the same request harmless."""
+        return (
+            await self._req(
+                "POST",
+                f"/inbox/comments/{post_id}/{comment_id}/private-reply",
+                json={"accountId": account_id, "message": message},
+                headers={"Idempotency-Key": key},
+            )
+        ).json()
+
     async def like_comment(
         self, post_id: str, comment_id: str, account_id: str, liked: bool
     ) -> None:

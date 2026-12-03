@@ -68,3 +68,21 @@ export const useDeleteRule = (b: number) => useAction(async (id: number) =>
 export const KIND_LABEL: Record<string, string> = { comment: "Comments", message: "Messages", review: "Reviews", mention: "Mentions" };
 export const KIND_ONE: Record<string, string> = { comment: "comment", message: "message", review: "review", mention: "mention" };
 export const INTENT_LABEL: Record<string, string> = { question: "Question", complaint: "Complaint", praise: "Praise", lead: "Lead", spam: "Spam", other: "Other" };
+
+// ---- comment messages (sensitive: off unless the install allows it and the owner turns it on) ----
+export type Automations = S["AutomationsOut"];
+export type Automation = S["AutomationOut"];
+const AK = (b: number) => [["automations", b], ["activity", b]];
+export const useAutomations = (b: number, enabled = true) => useQuery({ queryKey: ["automations", b], enabled, queryFn: async () => unwrap(await api.GET("/brands/{brand_id}/automations", bp(b))) });
+export const useAutomationSwitch = (b: number) => useAction(async (on: boolean) =>
+  unwrap(await api.PUT("/brands/{brand_id}/automations/switch", { ...bp(b), body: { enabled: on } })), AK(b), (r) => (r.enabled ? "Comment messages are on" : "Comment messages are off"));
+export const useCreateAutomation = (b: number) => useAction(async (body: S["AutomationIn"]) =>
+  unwrap(await api.POST("/brands/{brand_id}/automations", { ...bp(b), body })), AK(b), "Automation added");
+export const useUpdateAutomation = (b: number) => useAction(async ({ id, body }: { id: number; body: S["AutomationUpdate"] }) =>
+  unwrap(await api.PATCH("/brands/{brand_id}/automations/{automation_id}", { params: { path: { brand_id: b, automation_id: id } }, body })), AK(b));
+export const useDeleteAutomation = (b: number) => useAction(async (id: number) =>
+  unwrap(await api.DELETE("/brands/{brand_id}/automations/{automation_id}", { params: { path: { brand_id: b, automation_id: id } } })), AK(b), "Automation removed");
+
+export const PAUSED_LABEL: Record<string, string> = { daily_cap: "Paused: daily limit reached", guardrails: "Paused: the message breaks the brand's guardrails" };
+export const SEND_LABEL: Record<string, string> = { sent: "Sent", skipped: "Skipped", failed: "Failed", unknown: "Maybe sent" };
+export const SKIP_REASON: Record<string, string> = { cooldown: "already got one today", unknown_person: "the network did not say who wrote it" };

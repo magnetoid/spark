@@ -284,8 +284,34 @@ CONNECTORS: tuple[Connector, ...] = (
                 "chat_on_reply_now", "The first comment on a post from the last 24 hours", "bool"
             ),
             Field("chat_on_lead", "New leads from the bio page or the inbox", "bool"),
+            Field("chat_on_automation", "Comment messages that paused themselves", "bool"),
         ),
         tags=("Notifications",),
+    ),
+    Connector(
+        key="sensitive",
+        name="Sensitive features",
+        tagline="Features that act for the brand on their own, off until you allow them",
+        description="Each feature here works only when it is allowed here and a brand owner also "
+        "turns it on for their brand. Every switch change and every action goes to the brand's "
+        "activity log.",
+        fields=(
+            Field(
+                "allow_comment_dm",
+                "Allow comment messages",
+                "bool",
+                help="An Instagram or Facebook comment with a keyword gets one private message in "
+                "reply. One per comment, only comments under 7 days old, one per person a day. "
+                "Owners set them up in Settings → Inbox.",
+            ),
+            Field(
+                "comment_dm_daily_cap",
+                "Comment messages per channel per day",
+                "number",
+                help="Reaching it pauses the automation until an owner turns it back on.",
+            ),
+        ),
+        tags=("Inbox",),
     ),
     Connector(
         key="mcp",

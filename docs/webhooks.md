@@ -115,6 +115,7 @@ never retried and does not count toward switching the webhook off.
 | `channel.expiring` | A channel's access runs out soon (7, 3 and 1 days before) |
 | `channel.recovered` | A channel works again |
 | `lead.captured` | A new contact came in from social: the bio page or the inbox |
+| `automation.paused` | Comment messages paused themselves: daily limit reached, or the message breaks the brand's guardrails |
 
 ### Post events
 
@@ -239,5 +240,20 @@ already existed is not a new lead. `source` is `bio`, `comment`, `dm`, `review` 
     "text": "First 120 characters of the post",
     "url": "https://www.instagram.com/p/…"
   }
+}
+```
+
+### Comment message events
+
+`automation.paused` is sent when a comment-message automation stops itself: the channel reached
+its daily limit (`SPARK_COMMENT_DM_DAILY_CAP`), or the message now breaks the brand's guardrails.
+`reason` is `daily_cap` or `guardrails`. It stays off until an owner turns it back on.
+
+```json
+{
+  "automation": {"id": 3, "name": "Free guide"},
+  "channel": {"id": 12, "handle": "acme", "platform": "instagram"},
+  "reason": "daily_cap",
+  "cap": 100
 }
 ```

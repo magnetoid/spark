@@ -447,6 +447,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand_id}/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Automations */
+        get: operations["automations_brands__brand_id__automations_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_brands__brand_id__automations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand_id}/automations/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch
+         * @description The brand's own switch: off stops every automation at once.
+         */
+        put: operations["switch_brands__brand_id__automations_switch_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand_id}/automations/{automation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["delete_brands__brand_id__automations__automation_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["update_brands__brand_id__automations__automation_id__patch"];
+        trace?: never;
+    };
     "/brands/{brand_id}/best-times": {
         parameters: {
             query?: never;
@@ -2999,6 +3055,133 @@ export interface components {
         AssignIn: {
             /** User Id */
             user_id?: number | null;
+        };
+        /** AutomationIn */
+        AutomationIn: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+            /**
+             * Keywords
+             * @description A comment needs one of these
+             */
+            keywords: string[];
+            /**
+             * Match Mode
+             * @default word
+             * @enum {string}
+             */
+            match_mode: "word" | "contains" | "exact";
+            /**
+             * Message
+             * @description {name} becomes the commenter's first name
+             */
+            message: string;
+            /** Name */
+            name: string;
+        };
+        /** AutomationOut */
+        AutomationOut: {
+            /** Account Id */
+            account_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Handle */
+            handle: string;
+            /** Id */
+            id: number;
+            /** Keywords */
+            keywords: string[];
+            /** Match Mode */
+            match_mode: string;
+            /** Message */
+            message: string;
+            /** Name */
+            name: string;
+            /**
+             * Paused Reason
+             * @description daily_cap | guardrails when it paused itself
+             */
+            paused_reason: string | null;
+            /** Platform */
+            platform: string;
+            /**
+             * Sent Today
+             * @description Messages sent in the last 24 hours
+             */
+            sent_today: number;
+            /** Sent Total */
+            sent_total: number;
+        };
+        /** AutomationSendOut */
+        AutomationSendOut: {
+            /** Author */
+            author: string;
+            /** Automation */
+            automation: string | null;
+            /** Automation Id */
+            automation_id: number | null;
+            /** Comment */
+            comment: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Handle */
+            handle: string;
+            /** Id */
+            id: number;
+            /** Message */
+            message: string;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Status
+             * @description sent | skipped | failed | unknown
+             */
+            status: string;
+        };
+        /** AutomationUpdate */
+        AutomationUpdate: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Keywords */
+            keywords?: string[] | null;
+            /** Match Mode */
+            match_mode?: ("word" | "contains" | "exact") | null;
+            /** Message */
+            message?: string | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** AutomationsOut */
+        AutomationsOut: {
+            /** Automations */
+            automations: components["schemas"]["AutomationOut"][];
+            /**
+             * Available
+             * @description The install allows comment messages
+             */
+            available: boolean;
+            /** Daily Cap */
+            daily_cap: number;
+            /**
+             * Enabled
+             * @description The brand's own switch
+             */
+            enabled: boolean;
+            /** Recent */
+            recent: components["schemas"]["AutomationSendOut"][];
         };
         /** AutosaveIn */
         AutosaveIn: {
@@ -5685,6 +5868,11 @@ export interface components {
             /** Require Two Factor */
             require_two_factor: boolean;
         };
+        /** SensitiveSwitchIn */
+        SensitiveSwitchIn: {
+            /** Enabled */
+            enabled: boolean;
+        };
         /** SessionOut */
         SessionOut: {
             /** Brands */
@@ -7469,6 +7657,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    automations_brands__brand_id__automations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_brands__brand_id__automations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    switch_brands__brand_id__automations_switch_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SensitiveSwitchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_brands__brand_id__automations__automation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                automation_id: number;
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_brands__brand_id__automations__automation_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                automation_id: number;
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOut"];
                 };
             };
             /** @description Validation Error */

@@ -5,7 +5,8 @@ describes was committed. The worker calls `process`, which takes each row once (
 update, safe with several workers), tells chat and queues webhook deliveries.
 
 Events: post.approval_needed, post.published, post.failed, inbox.comment, inbox.message,
-inbox.review, inbox.mention, channel.reconnect_needed, channel.expiring, channel.recovered.
+inbox.review, inbox.mention, channel.reconnect_needed, channel.expiring, channel.recovered,
+lead.captured, automation.paused.
 Channel events are emailed to the brand's owners and editors too. Every payload is plain JSON and is what webhook endpoints receive.
 """
 
@@ -43,6 +44,8 @@ EVENTS = {
     "channel.expiring": "A channel's access runs out soon (7, 3 and 1 days before)",
     "channel.recovered": "A channel works again",
     "lead.captured": "A new contact came in from social: the bio page or the inbox",
+    "automation.paused": "Comment messages paused themselves: daily limit reached, or the "
+    "message breaks the brand's guardrails",
 }
 LEAD_FROM = {
     "bio": "the bio page",
@@ -60,6 +63,7 @@ CHAT_SWITCH = {  # event → the switch in the Chat notifications connector; oth
     "inbox.review": "chat_on_review",
     "inbox.reply_now": "chat_on_reply_now",
     "lead.captured": "chat_on_lead",
+    "automation.paused": "chat_on_automation",
     "channel.reconnect_needed": "chat_on_channel",
     "channel.expiring": "chat_on_channel",
     "channel.recovered": "chat_on_channel",
@@ -211,6 +215,19 @@ def describe(event: str, data: dict, brand_name: str) -> tuple[str, str, str] | 
         came = LEAD_FROM.get(data.get("source") or "", "social")
         via = f", via {_quote(post.get('text'), 120)} on {post.get('handle')}" if post else ""
         return (f"{head}New lead: {who}, from {came}{via}.", f"{_base()}/audience", "Open contacts")
+    if event == "automation.paused":
+        a, ch = data.get("automation") or {}, data.get("channel") or {}
+        why = (
+            f"it reached the daily limit of {data.get('cap')} messages"
+            if data.get("reason") == "daily_cap"
+            else "its message breaks the brand's guardrails"
+        )
+        return (
+            f"{head}Comment messages {_quote(a.get('name'))} on {ch.get('handle')} paused: {why}. "
+            "Turn it back on when you are ready.",
+            f"{_base()}/settings?tab=inbox",
+            "Open comment messages",
+        )
     if event == "inbox.review":
         stars = f"{item['rating']}/5 " if item.get("rating") is not None else ""
         return (

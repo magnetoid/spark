@@ -76,6 +76,11 @@ class Settings(BaseSettings):
     chat_on_channel: bool = True
     chat_on_reply_now: bool = True
     chat_on_lead: bool = True
+    chat_on_automation: bool = True
+
+    # Sensitive features: off until the install allows them AND a brand owner turns them on
+    allow_comment_dm: bool = False  # private messages in answer to keyword comments
+    comment_dm_daily_cap: int = 100  # per channel, any 24 hours; reaching it pauses the automation
 
     # Publishing
     publish_max_attempts: int = 3

@@ -217,6 +217,14 @@ async def prune_webhook_log(ctx) -> int:
         return await hooks.prune(db)
 
 
+async def send_comment_messages(ctx) -> dict:
+    """Every minute: keyword comments get their private message (only where both switches are on)."""
+    from spark.services import comment_dm
+
+    async with SessionLocal() as db:
+        return await comment_dm.run(db)
+
+
 async def send_weekly_digest(ctx) -> int:
     async with SessionLocal() as db:
         return await notify.weekly_digest(db)
@@ -248,6 +256,7 @@ class WorkerSettings:
     cron_jobs = [
         cron(publish_due, second={0, 30}, run_at_startup=True),
         cron(send_scheduled_emails, second=15),
+        cron(send_comment_messages, second=40),
         cron(recover_stuck, minute={0, 15, 30, 45}),
         cron(poll_feeds, minute={5, 35}),
         cron(collect_metrics, minute={20}),  # hourly; each post is read only when due

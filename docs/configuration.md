@@ -125,3 +125,14 @@ Any one destination is enough. All of these are **Connectors** settings.
 | `SPARK_CHAT_ON_CHANNEL` | `true` | … when a channel needs reconnecting, is about to lose access, or works again. |
 | `SPARK_CHAT_ON_REPLY_NOW` | `true` | … when the first comment arrives on a post from the last 24 hours, once per post. |
 | `SPARK_CHAT_ON_LEAD` | `true` | … when a new contact comes in from the bio page or is added from the inbox. |
+| `SPARK_CHAT_ON_AUTOMATION` | `true` | … when comment messages pause themselves (daily limit reached, or the message breaks the brand's guardrails). |
+
+## Sensitive features
+
+Off by default. Each one works only when the install allows it here **and** a brand owner turns it
+on for their brand. Every switch change and every action is written to the brand's activity log.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `SPARK_ALLOW_COMMENT_DM` | `false` | Allow comment messages: an Instagram or Facebook comment with a keyword gets one private message in reply (Meta's private reply, through Zernio). One per comment, only comments under 7 days old, one per person a day. |
+| `SPARK_COMMENT_DM_DAILY_CAP` | `100` | The most comment messages one channel sends in any 24 hours. Reaching it pauses the automation and tells the chat. |

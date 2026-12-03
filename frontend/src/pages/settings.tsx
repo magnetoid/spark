@@ -8,6 +8,7 @@ import { MembersSection } from "@/features/collab/panels";
 import { AgentSection, JanusSection } from "@/features/agent/panels";
 import { GuardrailsSection, PillarsSection } from "@/features/planning/panels";
 import { RulesSection, SavedRepliesSection } from "@/features/inbox/panels";
+import { CommentMessagesSection } from "@/features/inbox/comment-messages";
 import { WebhooksSection } from "@/features/webhooks/panels";
 import { CopySetupCard } from "@/features/agency/copy-setup";
 import { RequireTwoFactor, TwoFactorCard } from "@/features/two-factor/card";
@@ -205,7 +206,7 @@ function TeamSection() {
 function InboxTab() {
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <div className="space-y-6 lg:col-span-2"><SavedRepliesSection /><RulesSection /></div>
+      <div className="space-y-6 lg:col-span-2"><SavedRepliesSection /><RulesSection /><CommentMessagesSection /></div>
       <aside className="space-y-2 rounded-card border border-line bg-surface p-4 text-sm text-ink-2 self-start"><h3 className="font-semibold text-ink">How the inbox fills</h3><p>Zernio sends every new comment, message and review to Spark the moment it happens; a sync twice an hour catches anything missed. A small model labels sentiment and intent; replies are suggested on request in the brand's voice.</p><p>Rules never send on their own: the reply they prepare waits under “Replies to approve”.</p></aside>
     </div>
   );

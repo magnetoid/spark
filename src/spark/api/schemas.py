@@ -2085,3 +2085,64 @@ class WinnerAngleIn(BaseModel):
 class WinnerDraftOut(BaseModel):
     post_id: int
     message: str
+
+
+# ---- comment messages (sensitive, off by default) ----------------------------------------------
+class SensitiveSwitchIn(BaseModel):
+    enabled: bool
+
+
+class AutomationIn(BaseModel):
+    account_id: int
+    name: str = Field(min_length=1, max_length=120)
+    keywords: list[str] = Field(max_length=20, description="A comment needs one of these")
+    match_mode: Literal["word", "contains", "exact"] = "word"
+    message: str = Field(
+        min_length=1, max_length=1000, description="{name} becomes the commenter's first name"
+    )
+    enabled: bool = True
+
+
+class AutomationUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    keywords: list[str] | None = Field(default=None, max_length=20)
+    match_mode: Literal["word", "contains", "exact"] | None = None
+    message: str | None = Field(default=None, min_length=1, max_length=1000)
+    enabled: bool | None = None
+
+
+class AutomationOut(BaseModel):
+    id: int
+    account_id: int
+    handle: str
+    platform: str
+    name: str
+    keywords: list[str]
+    match_mode: str
+    message: str
+    enabled: bool
+    paused_reason: str | None = Field(description="daily_cap | guardrails when it paused itself")
+    sent_today: int = Field(description="Messages sent in the last 24 hours")
+    sent_total: int
+    created_at: datetime
+
+
+class AutomationSendOut(BaseModel):
+    id: int
+    automation_id: int | None
+    automation: str | None
+    handle: str
+    author: str
+    comment: str
+    status: str = Field(description="sent | skipped | failed | unknown")
+    reason: str | None
+    message: str
+    created_at: datetime
+
+
+class AutomationsOut(BaseModel):
+    available: bool = Field(description="The install allows comment messages")
+    enabled: bool = Field(description="The brand's own switch")
+    daily_cap: int
+    automations: list[AutomationOut]
+    recent: list[AutomationSendOut]

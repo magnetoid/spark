@@ -4,6 +4,24 @@ Changes that matter to people who run Spark. Dates are when the change reached `
 
 ## Unreleased
 
+### Comment messages (sensitive, off by default)
+- **A keyword comment on Instagram or Facebook can get one private message back,** sent as Meta's
+  private reply through Zernio. Owners set them up in Settings → Inbox → Comment messages: a
+  channel, keywords (as a whole word, anywhere in the comment, or the whole comment) and a
+  message, where `{name}` becomes the commenter's first name. Links in it become tracked short
+  links when the brand shortens links.
+- **Off unless two switches are on:** the install's `SPARK_ALLOW_COMMENT_DM` (or Settings →
+  Connectors → Sensitive features) and the brand's own switch, which only an owner can flip.
+  Either one off stops every automation at once. Saving the brand's other settings never
+  changes it.
+- **Limits Spark checks before every message:** one message per comment ever; only comments
+  that came in while the automation was on and are under 7 days old; one message per person a
+  day per channel; the brand's guardrails; and at most `SPARK_COMMENT_DM_DAILY_CAP` (100) per
+  channel in any 24 hours. Reaching the cap, or a message that breaks the guardrails, pauses the
+  automation and sends `automation.paused` to webhooks and chat (`SPARK_CHAT_ON_AUTOMATION`).
+- Every message, switch change and pause goes to the activity log; the section lists the latest
+  ones. A message whose outcome is unknown (a timeout or a Zernio 5xx) is never sent again.
+
 ### Leads from posts
 - **A contact now remembers the post it came from.** Contacts gain `source_kind` (bio, comment,
   dm, review or mention) and `source_post`; Audience → Contacts shows "Comment · post on acme"
