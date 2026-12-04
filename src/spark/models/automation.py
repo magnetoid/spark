@@ -1,9 +1,9 @@
-"""Comment-to-message replies: automations that answer a keyword comment with one private
-message, and a row for every comment one of them looked at (sent, skipped or failed)."""
+"""Sensitive automations: comment-to-message replies (an automation and a row for every comment
+it looked at) and paid boosts of published posts."""
 
 from datetime import datetime
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from spark.db import Base, TimestampMixin
@@ -52,3 +52,40 @@ class AutomationSend(TimestampMixin, Base):
     reason: Mapped[str | None] = mapped_column(String(300))
     message: Mapped[str] = mapped_column(Text, default="")
     remote_id: Mapped[str | None] = mapped_column(String(255))
+
+
+class Boost(TimestampMixin, Base):
+    """A paid boost of one published post. Money moves only after an owner approves it."""
+
+    __tablename__ = "boosts"
+    STATUSES = ("requested", "approved", "running", "ended", "rejected", "failed")
+    COMMITTED = ("approved", "running", "ended")  # count against the monthly cap
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    brand_id: Mapped[int] = mapped_column(ForeignKey("brands.id", ondelete="CASCADE"), index=True)
+    target_id: Mapped[int | None] = mapped_column(
+        ForeignKey("post_targets.id", ondelete="SET NULL"), index=True
+    )
+    account_id: Mapped[int | None] = mapped_column(
+        ForeignKey("social_accounts.id", ondelete="SET NULL")
+    )
+    ad_account_id: Mapped[str | None] = mapped_column(String(64))
+    amount: Mapped[int] = mapped_column(Integer)  # whole currency units, lifetime budget
+    currency: Mapped[str] = mapped_column(String(3))
+    days: Mapped[int] = mapped_column(Integer)
+    goal: Mapped[str] = mapped_column(String(24), default="engagement")
+    countries: Mapped[list] = mapped_column(JSON, default=list)
+    status: Mapped[str] = mapped_column(String(16), default="requested", index=True)
+    requested_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    approved_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    remote_id: Mapped[str | None] = mapped_column(String(64))  # Zernio's ad id
+    error: Mapped[str | None] = mapped_column(String(500))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    spend: Mapped[float | None] = mapped_column(Float)
+    impressions: Mapped[int | None] = mapped_column(Integer)
+    reach: Mapped[int | None] = mapped_column(Integer)
+    clicks: Mapped[int | None] = mapped_column(Integer)
+    synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

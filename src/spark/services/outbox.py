@@ -6,7 +6,7 @@ update, safe with several workers), tells chat and queues webhook deliveries.
 
 Events: post.approval_needed, post.published, post.failed, inbox.comment, inbox.message,
 inbox.review, inbox.mention, channel.reconnect_needed, channel.expiring, channel.recovered,
-lead.captured, automation.paused.
+lead.captured, automation.paused, boost.requested.
 Channel events are emailed to the brand's owners and editors too. Every payload is plain JSON and is what webhook endpoints receive.
 """
 
@@ -44,6 +44,7 @@ EVENTS = {
     "channel.expiring": "A channel's access runs out soon (7, 3 and 1 days before)",
     "channel.recovered": "A channel works again",
     "lead.captured": "A new contact came in from social: the bio page or the inbox",
+    "boost.requested": "Someone asks to boost a post; it needs an owner's approval",
     "automation.paused": "Comment messages paused themselves: daily limit reached, or the "
     "message breaks the brand's guardrails",
 }
@@ -64,6 +65,7 @@ CHAT_SWITCH = {  # event → the switch in the Chat notifications connector; oth
     "inbox.reply_now": "chat_on_reply_now",
     "lead.captured": "chat_on_lead",
     "automation.paused": "chat_on_automation",
+    "boost.requested": "chat_on_approval",
     "channel.reconnect_needed": "chat_on_channel",
     "channel.expiring": "chat_on_channel",
     "channel.recovered": "chat_on_channel",
@@ -215,6 +217,16 @@ def describe(event: str, data: dict, brand_name: str) -> tuple[str, str, str] | 
         came = LEAD_FROM.get(data.get("source") or "", "social")
         via = f", via {_quote(post.get('text'), 120)} on {post.get('handle')}" if post else ""
         return (f"{head}New lead: {who}, from {came}{via}.", f"{_base()}/audience", "Open contacts")
+    if event == "boost.requested":
+        b = data.get("boost") or {}
+        who = data.get("requested_by") or "Someone"
+        return (
+            f"{head}{who} asks to boost {_quote(post.get('text'))} on {post.get('handle')}: "
+            f"{b.get('currency')} {b.get('amount')} over {b.get('days')} days. "
+            "It needs an owner's approval.",
+            f"{_base()}/settings?tab=boosts",
+            "Open boosts",
+        )
     if event == "automation.paused":
         a, ch = data.get("automation") or {}, data.get("channel") or {}
         why = (

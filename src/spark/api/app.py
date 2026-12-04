@@ -21,6 +21,7 @@ from spark.api.routes import (
     audience,
     automations,
     bio,
+    boosts,
     brands,
     campaigns,
     channels,
@@ -85,6 +86,7 @@ for r in (
     goals.router,
     winners.router,
     automations.router,
+    boosts.router,
 ):
     api.include_router(r)
 

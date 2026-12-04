@@ -81,6 +81,7 @@ class Settings(BaseSettings):
     # Sensitive features: off until the install allows them AND a brand owner turns them on
     allow_comment_dm: bool = False  # private messages in answer to keyword comments
     comment_dm_daily_cap: int = 100  # per channel, any 24 hours; reaching it pauses the automation
+    allow_boost: bool = False  # paid boosts of published posts, each approved by an owner
 
     # Publishing
     publish_max_attempts: int = 3

@@ -1,5 +1,5 @@
 from spark.models.agent import AgentRun
-from spark.models.automation import AutomationSend, CommentAutomation
+from spark.models.automation import AutomationSend, Boost, CommentAutomation
 from spark.models.collab import ActivityLog, BrandMember, PostComment, ShareLink
 from spark.models.core import ApiToken, AppState, Brand, ConnectorSetting, Media, Role, User
 from spark.models.inbox import InboxItem, InboxRule, SavedReply
@@ -34,6 +34,7 @@ __all__ = [
     "ActivityLog",
     "AgentRun",
     "AutomationSend",
+    "Boost",
     "CommentAutomation",
     "ApiToken",
     "BrandMember",

@@ -4,6 +4,23 @@ Changes that matter to people who run Spark. Dates are when the change reached `
 
 ## Unreleased
 
+### Boosts (sensitive, off by default)
+- **Pay to boost a published Instagram or Facebook post** through Zernio Ads, from the new
+  Settings → Boosts tab. Editors and owners ask; nothing is spent until an owner approves it by
+  typing the amount.
+- **Off unless two switches are on:** the install's `SPARK_ALLOW_BOOST` (or Settings → Connectors
+  → Sensitive features) and the brand's own switch, which only an owner can flip, together with
+  the Meta ad account and the caps: most for one boost and most in a month (approved, running
+  and ended boosts count).
+- **Each boost is a total budget with an end date,** so what it can spend is known up front.
+  Zernio checks it with Meta first (a dry run that spends nothing); the real boost goes out once
+  and is never sent again on its own. When Zernio does not confirm it, the boost says so and
+  waits for a person to check.
+- Anyone who can post can stop a running boost, even with the switches off. Spend, impressions,
+  reach and clicks update hourly. `boost.requested` goes to webhooks and to chat (with
+  `SPARK_CHAT_ON_APPROVAL`). Every request, approval, rejection and stop is in the activity log.
+- No MCP tool and no agent can boost.
+
 ### Comment messages (sensitive, off by default)
 - **A keyword comment on Instagram or Facebook can get one private message back,** sent as Meta's
   private reply through Zernio. Owners set them up in Settings → Inbox → Comment messages: a

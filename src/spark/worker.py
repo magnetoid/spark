@@ -225,6 +225,14 @@ async def send_comment_messages(ctx) -> dict:
         return await comment_dm.run(db)
 
 
+async def sync_boosts(ctx) -> int:
+    """Hourly: spend and results of running boosts."""
+    from spark.services import boosts
+
+    async with SessionLocal() as db:
+        return await boosts.sync(db)
+
+
 async def send_weekly_digest(ctx) -> int:
     async with SessionLocal() as db:
         return await notify.weekly_digest(db)
@@ -257,6 +265,7 @@ class WorkerSettings:
         cron(publish_due, second={0, 30}, run_at_startup=True),
         cron(send_scheduled_emails, second=15),
         cron(send_comment_messages, second=40),
+        cron(sync_boosts, minute={50}),
         cron(recover_stuck, minute={0, 15, 30, 45}),
         cron(poll_feeds, minute={5, 35}),
         cron(collect_metrics, minute={20}),  # hourly; each post is read only when due

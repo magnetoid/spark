@@ -7,8 +7,8 @@ from __future__ import annotations
 from spark.config import get_settings
 from spark.models import Brand
 
-INSTALL_SWITCH = {"comment_dm": "allow_comment_dm"}
-LABEL = {"comment_dm": "Comment messages"}
+INSTALL_SWITCH = {"comment_dm": "allow_comment_dm", "boost": "allow_boost"}
+LABEL = {"comment_dm": "Comment messages", "boost": "Boosts"}
 
 
 def install_allows(feature: str) -> bool:

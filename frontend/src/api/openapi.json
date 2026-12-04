@@ -1622,6 +1622,442 @@
         "title": "Body_upload_media_brands__brand_id__media_post",
         "type": "object"
       },
+      "BoostApproveIn": {
+        "properties": {
+          "confirm_amount": {
+            "description": "The boost's amount, typed by the owner",
+            "title": "Confirm Amount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "confirm_amount"
+        ],
+        "title": "BoostApproveIn",
+        "type": "object"
+      },
+      "BoostIn": {
+        "properties": {
+          "amount": {
+            "description": "Lifetime budget, whole currency units",
+            "maximum": 100000.0,
+            "minimum": 1.0,
+            "title": "Amount",
+            "type": "integer"
+          },
+          "countries": {
+            "items": {
+              "pattern": "^[A-Z]{2}$",
+              "type": "string"
+            },
+            "maxItems": 25,
+            "title": "Countries",
+            "type": "array"
+          },
+          "days": {
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "goal": {
+            "default": "engagement",
+            "enum": [
+              "engagement",
+              "awareness",
+              "video_views"
+            ],
+            "title": "Goal",
+            "type": "string"
+          },
+          "target_id": {
+            "description": "The published post on one channel",
+            "title": "Target Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "target_id",
+          "amount",
+          "days"
+        ],
+        "title": "BoostIn",
+        "type": "object"
+      },
+      "BoostOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "clicks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clicks"
+          },
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "handle": {
+            "title": "Handle",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "impressions": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Impressions"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "post_text": {
+            "title": "Post Text",
+            "type": "string"
+          },
+          "reach": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reach"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "spend": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spend"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "description": "requested | approved | running | ended | rejected | failed",
+            "title": "Status",
+            "type": "string"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "id",
+          "target_id",
+          "post_text",
+          "handle",
+          "platform",
+          "url",
+          "amount",
+          "currency",
+          "days",
+          "goal",
+          "countries",
+          "status",
+          "requested_by",
+          "approved_by",
+          "error",
+          "spend",
+          "impressions",
+          "reach",
+          "clicks",
+          "started_at",
+          "ends_at",
+          "created_at"
+        ],
+        "title": "BoostOut",
+        "type": "object"
+      },
+      "BoostSettings": {
+        "properties": {
+          "ad_account_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ad Account Id"
+          },
+          "currency": {
+            "default": "USD",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "max_per_boost": {
+            "default": 0,
+            "description": "Whole currency units",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Per Boost",
+            "type": "integer"
+          },
+          "max_per_month": {
+            "default": 0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Max Per Month",
+            "type": "integer"
+          }
+        },
+        "title": "BoostSettings",
+        "type": "object"
+      },
+      "BoostSettingsIn": {
+        "properties": {
+          "ad_account_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ad Account Id"
+          },
+          "currency": {
+            "default": "USD",
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "max_per_boost": {
+            "default": 0,
+            "description": "Whole currency units",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Max Per Boost",
+            "type": "integer"
+          },
+          "max_per_month": {
+            "default": 0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Max Per Month",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "BoostSettingsIn",
+        "type": "object"
+      },
+      "BoostablePost": {
+        "properties": {
+          "handle": {
+            "title": "Handle",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_id",
+          "handle",
+          "platform",
+          "text",
+          "published_at"
+        ],
+        "title": "BoostablePost",
+        "type": "object"
+      },
+      "BoostsOut": {
+        "properties": {
+          "available": {
+            "description": "The install allows boosts",
+            "title": "Available",
+            "type": "boolean"
+          },
+          "boosts": {
+            "items": {
+              "$ref": "#/components/schemas/BoostOut"
+            },
+            "title": "Boosts",
+            "type": "array"
+          },
+          "committed_this_month": {
+            "title": "Committed This Month",
+            "type": "integer"
+          },
+          "enabled": {
+            "description": "The brand's own switch",
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "posts": {
+            "description": "Published posts that can be boosted",
+            "items": {
+              "$ref": "#/components/schemas/BoostablePost"
+            },
+            "title": "Posts",
+            "type": "array"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/BoostSettings"
+          }
+        },
+        "required": [
+          "available",
+          "enabled",
+          "settings",
+          "committed_this_month",
+          "boosts",
+          "posts"
+        ],
+        "title": "BoostsOut",
+        "type": "object"
+      },
       "BrandCreate": {
         "properties": {
           "color": {
@@ -13500,6 +13936,316 @@
         "summary": "Save Bio",
         "tags": [
           "bio"
+        ]
+      }
+    },
+    "/brands/{brand_id}/boosts": {
+      "get": {
+        "operationId": "list_boosts_brands__brand_id__boosts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brand_id",
+            "required": true,
+            "schema": {
+              "title": "Brand Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoostsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Boosts",
+        "tags": [
+          "boosts"
+        ]
+      },
+      "post": {
+        "operationId": "ask_brands__brand_id__boosts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brand_id",
+            "required": true,
+            "schema": {
+              "title": "Brand Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoostIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask",
+        "tags": [
+          "boosts"
+        ]
+      }
+    },
+    "/brands/{brand_id}/boosts/settings": {
+      "put": {
+        "description": "The brand's switch, ad account and caps. Owners only; every change is logged.",
+        "operationId": "save_settings_brands__brand_id__boosts_settings_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "brand_id",
+            "required": true,
+            "schema": {
+              "title": "Brand Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoostSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoostsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Settings",
+        "tags": [
+          "boosts"
+        ]
+      }
+    },
+    "/brands/{brand_id}/boosts/{boost_id}/approve": {
+      "post": {
+        "description": "The only way money moves: an owner, both switches on, the amount typed again.",
+        "operationId": "approve_brands__brand_id__boosts__boost_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boost_id",
+            "required": true,
+            "schema": {
+              "title": "Boost Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "brand_id",
+            "required": true,
+            "schema": {
+              "title": "Brand Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoostApproveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve",
+        "tags": [
+          "boosts"
+        ]
+      }
+    },
+    "/brands/{brand_id}/boosts/{boost_id}/reject": {
+      "post": {
+        "operationId": "reject_brands__brand_id__boosts__boost_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boost_id",
+            "required": true,
+            "schema": {
+              "title": "Boost Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "brand_id",
+            "required": true,
+            "schema": {
+              "title": "Brand Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject",
+        "tags": [
+          "boosts"
+        ]
+      }
+    },
+    "/brands/{brand_id}/boosts/{boost_id}/stop": {
+      "post": {
+        "description": "Stopping spend never needs the switches or an owner.",
+        "operationId": "stop_brands__brand_id__boosts__boost_id__stop_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "boost_id",
+            "required": true,
+            "schema": {
+              "title": "Boost Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "brand_id",
+            "required": true,
+            "schema": {
+              "title": "Brand Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop",
+        "tags": [
+          "boosts"
         ]
       }
     },

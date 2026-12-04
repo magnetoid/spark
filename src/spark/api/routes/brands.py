@@ -73,9 +73,11 @@ async def update_brand(
         ctx.brand.utm_defaults = {"campaign": utm} if utm else {}
     if data.get("agent_config") is not None:
         # sensitive switches change only through their own routes, which log each change
-        cfg = {k: v for k, v in data["agent_config"].items() if k != "sensitive"}
-        if "sensitive" in (ctx.brand.agent_config or {}):
-            cfg["sensitive"] = ctx.brand.agent_config["sensitive"]
+        kept = ("sensitive", "boost")
+        cfg = {k: v for k, v in data["agent_config"].items() if k not in kept}
+        for k in kept:
+            if k in (ctx.brand.agent_config or {}):
+                cfg[k] = ctx.brand.agent_config[k]
         data["agent_config"] = cfg
     for key, value in data.items():
         setattr(

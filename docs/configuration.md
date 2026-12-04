@@ -135,4 +135,5 @@ on for their brand. Every switch change and every action is written to the brand
 | Variable | Default | What it does |
 |---|---|---|
 | `SPARK_ALLOW_COMMENT_DM` | `false` | Allow comment messages: an Instagram or Facebook comment with a keyword gets one private message in reply (Meta's private reply, through Zernio). One per comment, only comments under 7 days old, one per person a day. |
+| `SPARK_ALLOW_BOOST` | `false` | Allow boosts: pay to promote a published Instagram or Facebook post through Zernio Ads. Editors ask, an owner approves each one by typing the amount, within the brand's caps per boost and per month. Zernio's dry run goes first. No agent or MCP tool can boost. |
 | `SPARK_COMMENT_DM_DAILY_CAP` | `100` | The most comment messages one channel sends in any 24 hours. Reaching it pauses the automation and tells the chat. |

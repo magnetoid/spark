@@ -115,6 +115,7 @@ never retried and does not count toward switching the webhook off.
 | `channel.expiring` | A channel's access runs out soon (7, 3 and 1 days before) |
 | `channel.recovered` | A channel works again |
 | `lead.captured` | A new contact came in from social: the bio page or the inbox |
+| `boost.requested` | Someone asks to boost a post; it needs an owner's approval |
 | `automation.paused` | Comment messages paused themselves: daily limit reached, or the message breaks the brand's guardrails |
 
 ### Post events
@@ -255,5 +256,18 @@ its daily limit (`SPARK_COMMENT_DM_DAILY_CAP`), or the message now breaks the br
   "channel": {"id": 12, "handle": "acme", "platform": "instagram"},
   "reason": "daily_cap",
   "cap": 100
+}
+```
+
+### Boost events
+
+`boost.requested` is sent when an editor or owner asks to boost a published post. Nothing is spent
+until an owner approves it in Settings → Boosts.
+
+```json
+{
+  "boost": {"id": 4, "amount": 50, "currency": "USD", "days": 7},
+  "post": {"text": "First 120 characters of the post", "handle": "acme", "url": "https://…"},
+  "requested_by": "Dana Kim"
 }
 ```

@@ -310,6 +310,14 @@ CONNECTORS: tuple[Connector, ...] = (
                 "number",
                 help="Reaching it pauses the automation until an owner turns it back on.",
             ),
+            Field(
+                "allow_boost",
+                "Allow boosts",
+                "bool",
+                help="Pay to boost a published Instagram or Facebook post through Zernio Ads. "
+                "Editors ask, an owner approves each one by typing the amount, within caps the "
+                "owner sets per brand. No agent or MCP tool can boost.",
+            ),
         ),
         tags=("Inbox",),
     ),

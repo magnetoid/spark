@@ -550,6 +550,25 @@ class ZernioAdapter(PlatformAdapter):
             )
         ).json()
 
+    # ---- ads: boosting a published post (sensitive; only after an owner approves) -----------
+    async def boost(self, body: dict, key: str, validate_only: bool = False) -> dict:
+        """POST /ads/boost. With `validate_only` Meta checks it and nothing is created or spent.
+        Boosts are not idempotent on their own, so the real one always carries `key`."""
+        if validate_only:
+            return (
+                await self._req("POST", "/ads/boost", json={**body, "validateOnly": True})
+            ).json()
+        return (
+            await self._req("POST", "/ads/boost", json=body, headers={"Idempotency-Key": key})
+        ).json()
+
+    async def get_ad(self, ad_id: str) -> dict:
+        return (await self._req("GET", f"/ads/{ad_id}")).json().get("ad") or {}
+
+    async def cancel_ad(self, ad_id: str) -> None:
+        """Deletes the ad on the network; Zernio keeps it, cancelled, for history."""
+        await self._req("DELETE", f"/ads/{ad_id}")
+
     async def like_comment(
         self, post_id: str, comment_id: str, account_id: str, liked: bool
     ) -> None:

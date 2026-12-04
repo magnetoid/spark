@@ -76,6 +76,7 @@ async def _session(request: Request, db: AsyncSession, user: User | None) -> Ses
             "images": bool(s.openai_api_key),
             "janus": bool(s.janus_base_url and s.janus_api_key),
             "comment_dm": bool(s.allow_comment_dm),
+            "boost": bool(s.allow_boost),
         },
     )
 

@@ -9,6 +9,7 @@ import { AgentSection, JanusSection } from "@/features/agent/panels";
 import { GuardrailsSection, PillarsSection } from "@/features/planning/panels";
 import { RulesSection, SavedRepliesSection } from "@/features/inbox/panels";
 import { CommentMessagesSection } from "@/features/inbox/comment-messages";
+import { BoostsTab } from "@/features/boosts/panels";
 import { WebhooksSection } from "@/features/webhooks/panels";
 import { CopySetupCard } from "@/features/agency/copy-setup";
 import { RequireTwoFactor, TwoFactorCard } from "@/features/two-factor/card";
@@ -30,15 +31,16 @@ import {
 import { fmtDateTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
-const TABS = [["brand", "Brand & team"], ["times", "Posting times"], ["inbox", "Inbox"], ["connectors", "Connectors"], ["webhooks", "Webhooks"], ["me", "Preferences"]] as const;
+const TABS = [["brand", "Brand & team"], ["times", "Posting times"], ["inbox", "Inbox"], ["boosts", "Boosts"], ["connectors", "Connectors"], ["webhooks", "Webhooks"], ["me", "Preferences"]] as const;
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const TIMEZONES: string[] = (() => { try { return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf("timeZone"); } catch { return ["UTC"]; } })();
 
 export function SettingsPage() {
   const search = useSearch({ strict: false }) as { tab?: string; connector?: string };
   const navigate = useNavigate();
-  const { user } = useWorkspace();
-  const tabs = TABS.filter(([k]) => k !== "webhooks" || user.role === "owner");  // webhooks are the workspace owner's
+  const { user, session } = useWorkspace();
+  const { canEdit } = usePerms();
+  const tabs = TABS.filter(([k]) => (k !== "webhooks" || user.role === "owner") && (k !== "boosts" || (session.features.boost && canEdit)));  // webhooks are the workspace owner's; boosts only where the install allows them
   const tab = tabs.find(([k]) => k === search.tab)?.[0] ?? "brand";
   const go = (patch: Record<string, string | undefined>) => void navigate({ to: ".", search: (p) => ({ ...p, ...patch }) });
   return (
@@ -50,7 +52,7 @@ export function SettingsPage() {
                   className={cn("-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm", tab === k ? "border-brand font-medium text-ink" : "border-transparent text-ink-2 hover:text-ink")}>{label}</button>
         ))}
       </div>
-      {tab === "brand" ? <BrandTab /> : tab === "times" ? <TimesTab /> : tab === "inbox" ? <InboxTab /> : tab === "connectors" ? (search.connector ? <ConnectorDetail connectorKey={search.connector} onBack={() => go({ connector: undefined })} /> : <ConnectorsTab onOpen={(k) => go({ connector: k })} />) : tab === "webhooks" ? <WebhooksSection /> : <MeTab />}
+      {tab === "brand" ? <BrandTab /> : tab === "times" ? <TimesTab /> : tab === "inbox" ? <InboxTab /> : tab === "boosts" ? <BoostsTab /> : tab === "connectors" ? (search.connector ? <ConnectorDetail connectorKey={search.connector} onBack={() => go({ connector: undefined })} /> : <ConnectorsTab onOpen={(k) => go({ connector: k })} />) : tab === "webhooks" ? <WebhooksSection /> : <MeTab />}
     </>
   );
 }

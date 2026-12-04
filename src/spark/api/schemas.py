@@ -2146,3 +2146,71 @@ class AutomationsOut(BaseModel):
     daily_cap: int
     automations: list[AutomationOut]
     recent: list[AutomationSendOut]
+
+
+# ---- boosts (sensitive, off by default) ----------------------------------------------------------
+class BoostSettings(BaseModel):
+    ad_account_id: str | None = Field(default=None, max_length=64)
+    currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
+    max_per_boost: int = Field(default=0, ge=0, le=100_000, description="Whole currency units")
+    max_per_month: int = Field(default=0, ge=0, le=1_000_000)
+
+
+class BoostSettingsIn(BoostSettings):
+    enabled: bool
+
+
+class BoostIn(BaseModel):
+    target_id: int = Field(description="The published post on one channel")
+    amount: int = Field(ge=1, le=100_000, description="Lifetime budget, whole currency units")
+    days: int = Field(ge=1, le=30)
+    goal: Literal["engagement", "awareness", "video_views"] = "engagement"
+    countries: list[Annotated[str, Field(pattern=r"^[A-Z]{2}$")]] = Field(
+        default_factory=list, max_length=25
+    )
+
+
+class BoostApproveIn(BaseModel):
+    confirm_amount: int = Field(description="The boost's amount, typed by the owner")
+
+
+class BoostOut(BaseModel):
+    id: int
+    target_id: int | None
+    post_text: str
+    handle: str
+    platform: str
+    url: str | None
+    amount: int
+    currency: str
+    days: int
+    goal: str
+    countries: list[str]
+    status: str = Field(description="requested | approved | running | ended | rejected | failed")
+    requested_by: str | None
+    approved_by: str | None
+    error: str | None
+    spend: float | None
+    impressions: int | None
+    reach: int | None
+    clicks: int | None
+    started_at: datetime | None
+    ends_at: datetime | None
+    created_at: datetime
+
+
+class BoostablePost(BaseModel):
+    target_id: int
+    handle: str
+    platform: str
+    text: str
+    published_at: datetime | None
+
+
+class BoostsOut(BaseModel):
+    available: bool = Field(description="The install allows boosts")
+    enabled: bool = Field(description="The brand's own switch")
+    settings: BoostSettings
+    committed_this_month: int
+    boosts: list[BoostOut]
+    posts: list[BoostablePost] = Field(description="Published posts that can be boosted")

@@ -541,6 +541,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/brands/{brand_id}/boosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Boosts */
+        get: operations["list_boosts_brands__brand_id__boosts_get"];
+        put?: never;
+        /** Ask */
+        post: operations["ask_brands__brand_id__boosts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand_id}/boosts/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Settings
+         * @description The brand's switch, ad account and caps. Owners only; every change is logged.
+         */
+        put: operations["save_settings_brands__brand_id__boosts_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand_id}/boosts/{boost_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve
+         * @description The only way money moves: an owner, both switches on, the amount typed again.
+         */
+        post: operations["approve_brands__brand_id__boosts__boost_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand_id}/boosts/{boost_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["reject_brands__brand_id__boosts__boost_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/brands/{brand_id}/boosts/{boost_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop
+         * @description Stopping spend never needs the switches or an owner.
+         */
+        post: operations["stop_brands__brand_id__boosts__boost_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/brands/{brand_id}/campaigns": {
         parameters: {
             query?: never;
@@ -3375,6 +3470,170 @@ export interface components {
         Body_upload_media_brands__brand_id__media_post: {
             /** Files */
             files: string[];
+        };
+        /** BoostApproveIn */
+        BoostApproveIn: {
+            /**
+             * Confirm Amount
+             * @description The boost's amount, typed by the owner
+             */
+            confirm_amount: number;
+        };
+        /** BoostIn */
+        BoostIn: {
+            /**
+             * Amount
+             * @description Lifetime budget, whole currency units
+             */
+            amount: number;
+            /** Countries */
+            countries?: string[];
+            /** Days */
+            days: number;
+            /**
+             * Goal
+             * @default engagement
+             * @enum {string}
+             */
+            goal: "engagement" | "awareness" | "video_views";
+            /**
+             * Target Id
+             * @description The published post on one channel
+             */
+            target_id: number;
+        };
+        /** BoostOut */
+        BoostOut: {
+            /** Amount */
+            amount: number;
+            /** Approved By */
+            approved_by: string | null;
+            /** Clicks */
+            clicks: number | null;
+            /** Countries */
+            countries: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Days */
+            days: number;
+            /** Ends At */
+            ends_at: string | null;
+            /** Error */
+            error: string | null;
+            /** Goal */
+            goal: string;
+            /** Handle */
+            handle: string;
+            /** Id */
+            id: number;
+            /** Impressions */
+            impressions: number | null;
+            /** Platform */
+            platform: string;
+            /** Post Text */
+            post_text: string;
+            /** Reach */
+            reach: number | null;
+            /** Requested By */
+            requested_by: string | null;
+            /** Spend */
+            spend: number | null;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @description requested | approved | running | ended | rejected | failed
+             */
+            status: string;
+            /** Target Id */
+            target_id: number | null;
+            /** Url */
+            url: string | null;
+        };
+        /** BoostSettings */
+        BoostSettings: {
+            /** Ad Account Id */
+            ad_account_id?: string | null;
+            /**
+             * Currency
+             * @default USD
+             */
+            currency: string;
+            /**
+             * Max Per Boost
+             * @description Whole currency units
+             * @default 0
+             */
+            max_per_boost: number;
+            /**
+             * Max Per Month
+             * @default 0
+             */
+            max_per_month: number;
+        };
+        /** BoostSettingsIn */
+        BoostSettingsIn: {
+            /** Ad Account Id */
+            ad_account_id?: string | null;
+            /**
+             * Currency
+             * @default USD
+             */
+            currency: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Max Per Boost
+             * @description Whole currency units
+             * @default 0
+             */
+            max_per_boost: number;
+            /**
+             * Max Per Month
+             * @default 0
+             */
+            max_per_month: number;
+        };
+        /** BoostablePost */
+        BoostablePost: {
+            /** Handle */
+            handle: string;
+            /** Platform */
+            platform: string;
+            /** Published At */
+            published_at: string | null;
+            /** Target Id */
+            target_id: number;
+            /** Text */
+            text: string;
+        };
+        /** BoostsOut */
+        BoostsOut: {
+            /**
+             * Available
+             * @description The install allows boosts
+             */
+            available: boolean;
+            /** Boosts */
+            boosts: components["schemas"]["BoostOut"][];
+            /** Committed This Month */
+            committed_this_month: number;
+            /**
+             * Enabled
+             * @description The brand's own switch
+             */
+            enabled: boolean;
+            /**
+             * Posts
+             * @description Published posts that can be boosted
+             */
+            posts: components["schemas"]["BoostablePost"][];
+            settings: components["schemas"]["BoostSettings"];
         };
         /** BrandCreate */
         BrandCreate: {
@@ -7921,6 +8180,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BioOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_boosts_brands__brand_id__boosts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoostsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_brands__brand_id__boosts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoostIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_settings_brands__brand_id__boosts_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoostSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoostsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_brands__brand_id__boosts__boost_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boost_id: number;
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoostApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_brands__brand_id__boosts__boost_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boost_id: number;
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_brands__brand_id__boosts__boost_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                boost_id: number;
+                brand_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoostOut"];
                 };
             };
             /** @description Validation Error */
